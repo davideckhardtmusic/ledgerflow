@@ -537,7 +537,6 @@
             <p id="auth-error" class="hidden text-xs text-rose-500 font-medium"></p>
             <div class="flex flex-col gap-2 pt-1">
                 <button type="button" id="auth-signin-btn" class="w-full py-2.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition">Sign In</button>
-                <button type="button" id="auth-signup-btn" class="w-full py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">Create Household Account</button>
             </div>
         </div>
     </div>
@@ -1806,7 +1805,6 @@
                 }
 
                 document.getElementById('auth-signin-btn').addEventListener('click', function () { handleAuth('signin'); });
-                document.getElementById('auth-signup-btn').addEventListener('click', function () { handleAuth('signup'); });
                 signOutBtn.addEventListener('click', async function () {
                     if (sb) await sb.auth.signOut();
                     currentUser = null;
