@@ -1858,23 +1858,42 @@
                     const newCat = e.target.value;
                     if (!desc || !newCat) return;
 
+                    function extractMerchantKeyword(raw) {
+                        let kw = String(raw || '').trim().toLowerCase();
+                        // Strip reference suffixes like *1A2B3C, #1234, dates, and trailing numbers
+                        kw = kw.replace(/\*[a-z0-9-]+$/i, '')
+                               .replace(/#\s*\d+/g, '')
+                               .replace(/\b\d{1,2}[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?\b/g, '')
+                               .replace(/\b\d{4,}\b/g, '')
+                               .replace(/\s+[-–—]\s*$/, '')
+                               .replace(/\s{2,}/g, ' ')
+                               .trim();
+                        return kw.length >= 4 ? kw : String(raw || '').trim().toLowerCase();
+                    }
+
                     function applyMerchantCat(catName) {
                         const target = desc.trim().toLowerCase();
+                        const keyword = extractMerchantKeyword(desc);
                         let count = 0;
                         transactions.forEach(function (t) {
-                            if (t.description.trim().toLowerCase() === target) {
+                            const d = (t.description || '').trim().toLowerCase();
+                            const isUnmapped = t.category === 'Other Expense' || t.category === 'Uncategorized';
+                            if (d === target || (isUnmapped && d.includes(keyword))) {
                                 t.category = catName;
                                 count++;
                             }
                         });
-                        if (!rules.some(function (r) { return r.keyword.toLowerCase() === target; })) {
-                            rules.unshift({ keyword: target, category: catName });
+                        const existingRule = rules.find(function (r) { return r.keyword.toLowerCase() === keyword; });
+                        if (existingRule) {
+                            existingRule.category = catName;
+                        } else {
+                            rules.unshift({ keyword: keyword, category: catName });
                         }
                         saveState();
                         updateDashboard();
                         renderTransactionsTable();
                         renderRules();
-                        showToast('Updated ' + count + ' tx → ' + catName + ' (rule saved)');
+                        showToast('Updated ' + count + ' tx → ' + catName + ' (rule: "' + keyword + '")');
                     }
 
                     if (newCat === CREATE_CAT_OPTION_VALUE) {
