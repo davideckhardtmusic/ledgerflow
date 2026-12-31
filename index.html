@@ -925,8 +925,13 @@
                 if (!sb || !currentUser) return;
                 try {
                     if (transactions.length) {
-                        const txPayload = transactions.map(function (t) {
-                            return {
+                        const seenFp = new Set();
+                        const txPayload = [];
+                        transactions.forEach(function (t) {
+                            const fp = txFingerprint(t);
+                            if (seenFp.has(fp)) return;
+                            seenFp.add(fp);
+                            txPayload.push({
                                 id: t.id,
                                 date: t.date,
                                 description: t.description,
@@ -934,11 +939,12 @@
                                 type: t.type,
                                 category: t.category,
                                 source: t.source || 'Bank',
-                                fingerprint: txFingerprint(t)
-                            };
+                                fingerprint: fp
+                            });
                         });
                         for (let i = 0; i < txPayload.length; i += 200) {
-                            await sb.from('transactions').upsert(txPayload.slice(i, i + 200), { onConflict: 'fingerprint' });
+                            const upRes = await sb.from('transactions').upsert(txPayload.slice(i, i + 200), { onConflict: 'fingerprint' });
+                            if (upRes.error) console.warn('Supabase tx batch error:', upRes.error);
                         }
                     }
                     if (rules.length) {
@@ -972,14 +978,20 @@
             async function loadFromSupabase() {
                 if (!sb || !currentUser) return false;
                 try {
-                    const [txRes, ruleRes, catRes, budRes] = await Promise.all([
-                        sb.from('transactions').select('*').order('date', { ascending: false }),
+                    const [ruleRes, catRes, budRes] = await Promise.all([
                         sb.from('rules').select('*'),
                         sb.from('custom_categories').select('*'),
                         sb.from('budgets').select('*')
                     ]);
-                    if (txRes.data && txRes.data.length) {
-                        transactions = txRes.data.map(function (r) {
+                    const allTx = [];
+                    for (let from = 0; ; from += 1000) {
+                        const page = await sb.from('transactions').select('*').order('date', { ascending: false }).range(from, from + 999);
+                        if (page.error || !page.data || !page.data.length) break;
+                        allTx.push.apply(allTx, page.data);
+                        if (page.data.length < 1000) break;
+                    }
+                    if (allTx.length) {
+                        transactions = allTx.map(function (r) {
                             return {
                                 id: r.id,
                                 date: r.date,
