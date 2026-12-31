@@ -1817,6 +1817,11 @@
                     renderTransactionsTable();
                     renderBudgets();
                 });
+                document.getElementById('exclude-transfers-toggle').addEventListener('change', function () {
+                    updateDashboard();
+                    renderTransactionsTable();
+                    renderBudgets();
+                });
 
                 // Sample banner
                 document.getElementById('banner-import-btn').addEventListener('click', function () { switchTab('import'); });
