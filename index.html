@@ -271,6 +271,33 @@
                 </div>
             </div>
 
+            <!-- Subscription Watchdog -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-amber-500/30 dark:border-amber-500/25 shadow-sm">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                    <div class="flex items-start gap-2.5">
+                        <span class="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-500 flex items-center justify-center shrink-0 mt-0.5">
+                            <i class="fa-solid fa-triangle-exclamation text-sm"></i>
+                        </span>
+                        <div>
+                            <h3 class="text-base font-semibold text-slate-900 dark:text-white">Subscription Watchdog</h3>
+                            <p id="sub-watchdog-subtitle" class="text-xs text-slate-500 dark:text-slate-400">Flagged subscriptions &amp; recurring charges &bull; Click any item to inspect</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-4">
+                        <div>
+                            <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Est. Monthly</div>
+                            <div id="sub-watchdog-monthly" class="text-base font-extrabold text-amber-600 dark:text-amber-400">$0.00/mo</div>
+                        </div>
+                        <div class="h-7 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block"></div>
+                        <div>
+                            <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Paid in Period</div>
+                            <div id="sub-watchdog-total" class="text-base font-extrabold text-rose-600 dark:text-rose-400">$0.00</div>
+                        </div>
+                    </div>
+                </div>
+                <div id="sub-watchdog-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+            </div>
+
             <!-- Top Merchants in "Other Expense" -->
             <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
@@ -1413,6 +1440,7 @@
                 document.getElementById('kpi-savings-bar').style.width = Math.min(100, savingsRate) + '%';
 
                 renderCreditsBar();
+                renderSubscriptionWatchdog(data);
                 renderTopOtherMerchants(data);
                 renderRecentTransactions(data);
                 renderCharts(data);
@@ -1557,6 +1585,150 @@
                     selectedCreditCat = null;
                     detailEl.classList.add('hidden');
                 }
+            }
+
+            const KNOWN_SUBSCRIPTION_MATCHERS = [
+                { match: 'netflix', name: 'Netflix', search: 'netflix' },
+                { match: 'disney', name: 'Disney+', search: 'disney' },
+                { match: 'audible', name: 'Amazon Audible', search: 'audible' },
+                { match: 'amazon prime', name: 'Amazon Prime', search: 'amazon prime' },
+                { match: 'amzn prime', name: 'Amazon Prime', search: 'amzn prime' },
+                { match: 'prime video', name: 'Prime Video', search: 'prime video' },
+                { match: 'adobe', name: 'Adobe', search: 'adobe' },
+                { match: 'spotify', name: 'Spotify', search: 'spotify' },
+                { match: 'apple.com/bill', name: 'Apple / iCloud', search: 'apple.com/bill' },
+                { match: 'icloud', name: 'Apple / iCloud', search: 'icloud' },
+                { match: 'hulu', name: 'Hulu', search: 'hulu' },
+                { match: 'youtube', name: 'YouTube', search: 'youtube' },
+                { match: 'paramount', name: 'Paramount+', search: 'paramount' },
+                { match: 'peacock', name: 'Peacock', search: 'peacock' },
+                { match: 'chatgpt', name: 'ChatGPT / OpenAI', search: 'chatgpt' },
+                { match: 'openai', name: 'ChatGPT / OpenAI', search: 'openai' },
+                { match: 'anthropic', name: 'Claude / Anthropic', search: 'anthropic' },
+                { match: 'claude.ai', name: 'Claude / Anthropic', search: 'claude' },
+                { match: 'microsoft', name: 'Microsoft 365', search: 'microsoft' },
+                { match: 'dropbox', name: 'Dropbox', search: 'dropbox' },
+                { match: 'canva', name: 'Canva', search: 'canva' },
+                { match: 'zoom', name: 'Zoom', search: 'zoom' },
+                { match: 'planet fitness', name: 'Planet Fitness', search: 'planet fitness' },
+                { match: 'sirius', name: 'SiriusXM', search: 'sirius' },
+                { match: 'kindle', name: 'Kindle Unlimited', search: 'kindle' },
+                { match: 'patreon', name: 'Patreon', search: 'patreon' },
+                { match: 'ring', name: 'Ring', search: 'ring' },
+                { match: 'playstation', name: 'PlayStation', search: 'playstation' },
+                { match: 'xbox', name: 'Xbox', search: 'xbox' },
+                { match: 'nintendo', name: 'Nintendo', search: 'nintendo' }
+            ];
+
+            function renderSubscriptionWatchdog(data) {
+                const listEl = document.getElementById('sub-watchdog-list');
+                const monthlyEl = document.getElementById('sub-watchdog-monthly');
+                const totalEl = document.getElementById('sub-watchdog-total');
+                const subEl = document.getElementById('sub-watchdog-subtitle');
+                if (!listEl || !monthlyEl || !totalEl || !subEl) return;
+
+                const expenses = (data || []).filter(function (t) { return t.type === 'expense'; });
+                const knownGroups = {};
+                const unknownGroups = {};
+
+                expenses.forEach(function (tx) {
+                    const d = String(tx.description || '').toLowerCase().replace(/\s+/g, ' ').trim();
+                    let matched = null;
+                    for (let i = 0; i < KNOWN_SUBSCRIPTION_MATCHERS.length; i++) {
+                        if (d.includes(KNOWN_SUBSCRIPTION_MATCHERS[i].match)) {
+                            matched = KNOWN_SUBSCRIPTION_MATCHERS[i];
+                            break;
+                        }
+                    }
+                    const isSubCat = normalizeCategory(tx.category) === 'Subscriptions';
+                    if (matched || isSubCat) {
+                        const key = matched ? matched.name : normalizeMerchantName(tx.description);
+                        const searchTerm = matched ? matched.search : key;
+                        if (!knownGroups[key]) {
+                            knownGroups[key] = { name: key, search: searchTerm, kind: 'Subscription', txs: [], total: 0, months: new Set() };
+                        }
+                        knownGroups[key].txs.push(tx);
+                        knownGroups[key].total += tx.amount;
+                        knownGroups[key].months.add(String(tx.date || '').slice(0, 7));
+                    } else {
+                        const cleanKey = d.replace(/\*[a-z0-9-]+$/i, '').replace(/#\s*\d+/g, '').replace(/\b\d{4,}\b/g, '').replace(/\s{2,}/g, ' ').trim();
+                        if (!cleanKey || cleanKey.length < 4) return;
+                        if (!unknownGroups[cleanKey]) {
+                            unknownGroups[cleanKey] = { name: normalizeMerchantName(tx.description), search: cleanKey, kind: 'Recurring', txs: [], total: 0, months: new Set() };
+                        }
+                        unknownGroups[cleanKey].txs.push(tx);
+                        unknownGroups[cleanKey].total += tx.amount;
+                        unknownGroups[cleanKey].months.add(String(tx.date || '').slice(0, 7));
+                    }
+                });
+
+                // Detect recurring patterns (>= 2 distinct months & consistent amount within $1.50 or 3%)
+                const flagged = Object.values(knownGroups);
+                Object.values(unknownGroups).forEach(function (g) {
+                    if (g.months.size < 2 || g.txs.length < 2) return;
+                    const amounts = g.txs.map(function (t) { return t.amount; });
+                    const minA = Math.min.apply(null, amounts);
+                    const maxA = Math.max.apply(null, amounts);
+                    const avgA = g.total / g.txs.length;
+                    if (avgA > 0 && (maxA - minA) <= Math.max(1.5, avgA * 0.03)) {
+                        flagged.push(g);
+                    }
+                });
+
+                flagged.sort(function (a, b) { return b.total - a.total; });
+
+                let sumMonthly = 0;
+                let sumPeriod = 0;
+                flagged.forEach(function (g) {
+                    const monthCount = Math.max(1, g.months.size);
+                    g.monthlyAvg = g.total / monthCount;
+                    sumMonthly += g.monthlyAvg;
+                    sumPeriod += g.total;
+                });
+
+                monthlyEl.textContent = formatCurrency(sumMonthly) + '/mo';
+                totalEl.textContent = formatCurrency(sumPeriod);
+                subEl.textContent = flagged.length
+                    ? (flagged.length + (flagged.length === 1 ? ' subscription/recurring charge' : ' subscriptions & recurring charges') + ' flagged • Click any card to inspect')
+                    : 'No subscriptions or recurring charges detected in this period';
+
+                if (!flagged.length) {
+                    listEl.innerHTML = '<div class="col-span-full text-xs text-slate-500 dark:text-slate-400 py-3 text-center">Nothing flagged for this period.</div>';
+                    return;
+                }
+
+                listEl.innerHTML = flagged.map(function (g, idx) {
+                    const latestDate = g.txs.map(function (t) { return t.date; }).sort().pop() || '';
+                    const badgeClass = g.kind === 'Subscription'
+                        ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
+                        : 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400';
+                    return '<button type="button" data-sub-idx="' + idx + '" class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70 hover:border-amber-400/70 transition text-left flex flex-col gap-1.5">' +
+                        '<div class="flex items-center justify-between gap-2">' +
+                        '<span class="text-xs font-bold text-slate-900 dark:text-white truncate">' + escapeHtml(g.name) + '</span>' +
+                        '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 ' + badgeClass + '">' + g.kind + '</span>' +
+                        '</div>' +
+                        '<div class="flex items-baseline justify-between gap-2">' +
+                        '<span class="text-sm font-extrabold text-amber-600 dark:text-amber-400 tabular-nums">' + formatCurrency(g.monthlyAvg) + '<span class="text-[10px] font-semibold text-slate-400">/mo</span></span>' +
+                        '<span class="text-xs font-semibold text-rose-500 tabular-nums">' + formatCurrency(g.total) + ' total</span>' +
+                        '</div>' +
+                        '<div class="text-[11px] text-slate-500 dark:text-slate-400">' + g.txs.length + (g.txs.length === 1 ? ' charge' : ' charges') + (latestDate ? ' &bull; Last: ' + escapeHtml(latestDate) : '') + '</div>' +
+                        '</button>';
+                }).join('');
+
+                listEl.querySelectorAll('button[data-sub-idx]').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        const item = flagged[Number(btn.getAttribute('data-sub-idx'))];
+                        if (!item) return;
+                        populateCategoryDropdowns();
+                        const txCat = document.getElementById('tx-cat-filter');
+                        const txType = document.getElementById('tx-type-filter');
+                        const txSearch = document.getElementById('tx-search');
+                        if (txCat) txCat.value = 'all';
+                        if (txType) txType.value = 'expense';
+                        if (txSearch) txSearch.value = item.search;
+                        switchTab('transactions');
+                    });
+                });
             }
 
             function renderTopOtherMerchants(data) {
