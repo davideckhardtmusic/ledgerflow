@@ -1254,7 +1254,35 @@
             }
 
             // ==================== DROPDOWNS ====================
+            function populatePeriodDropdown() {
+                const periodEl = document.getElementById('period-filter');
+                if (!periodEl) return;
+                const current = periodEl.value || 'this_year';
+                const currentYear = new Date().getFullYear();
+                const yearSet = new Set();
+                transactions.forEach(function (tx) {
+                    const y = Number(String(tx.date || '').slice(0, 4));
+                    if (y >= 2000 && y <= 2100) yearSet.add(y);
+                });
+                const prevYears = Array.from(yearSet).filter(function (y) { return y < currentYear; }).sort(function (a, b) { return b - a; });
+
+                const opts = [
+                    '<option value="this_year">This Year (' + currentYear + ')</option>'
+                ];
+                prevYears.forEach(function (y) {
+                    opts.push('<option value="year_' + y + '">' + y + '</option>');
+                });
+                opts.push('<option value="30d">Last 30 Days</option>');
+                opts.push('<option value="90d">Last 90 Days</option>');
+                opts.push('<option value="all">All Time</option>');
+
+                periodEl.innerHTML = opts.join('');
+                const validValues = ['this_year', '30d', '90d', 'all'].concat(prevYears.map(function (y) { return 'year_' + y; }));
+                periodEl.value = validValues.includes(current) ? current : 'this_year';
+            }
+
             function populateCategoryDropdowns() {
+                populatePeriodDropdown();
                 const allCats = getAllCategories();
                 const expCats = getAllExpenseCategories();
                 const createOpt = '<option value="' + CREATE_CAT_OPTION_VALUE + '">' + CREATE_CAT_OPTION_LABEL + '</option>';
@@ -1330,6 +1358,7 @@
                     if (period === '30d') return diffDays <= 30;
                     if (period === '90d') return diffDays <= 90;
                     if (period === 'this_year') return d.getFullYear() === now.getFullYear();
+                    if (period.indexOf('year_') === 0) return d.getFullYear() === Number(period.slice(5));
                     return true;
                 }).sort(function (a, b) {
                     return new Date(b.date) - new Date(a.date);
