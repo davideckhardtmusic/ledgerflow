@@ -884,12 +884,12 @@
             }
 
             function isFedTaxReturnDesc(desc) {
-                const d = String(desc || '').toLowerCase();
-                return d.includes('irs treas');
+                const d = String(desc || '').toLowerCase().replace(/\s+/g, ' ').trim();
+                return d.includes('irs treas') || (d.includes('irs') && d.includes('tax ref'));
             }
 
             function isTaxRefundIncomeDesc(desc) {
-                const d = String(desc || '').toLowerCase();
+                const d = String(desc || '').toLowerCase().replace(/\s+/g, ' ').trim();
                 return d.includes('idsttaxrfd') || (d.includes('state of idaho') && d.includes('tax'));
             }
 
@@ -912,7 +912,7 @@
             }
 
             function autoCategorize(desc, type) {
-                const lower = String(desc || '').toLowerCase();
+                const lower = String(desc || '').toLowerCase().replace(/\s+/g, ' ').trim();
                 if (lower.includes('funds transfer frmdep')) return 'Transfer from Savings to Checking';
                 if (type === 'income') {
                     if (isFedTaxReturnDesc(lower)) return 'Fed Tax Return';
@@ -1091,7 +1091,7 @@
                                 category: r.category,
                                 source: r.source || 'Bank'
                             };
-                            const dLower = (tx.description || '').toLowerCase();
+                            const dLower = (tx.description || '').toLowerCase().replace(/\s+/g, ' ').trim();
                             if (dLower.includes('funds transfer frmdep')) {
                                 if (tx.category !== 'Transfer from Savings to Checking') {
                                     tx.category = 'Transfer from Savings to Checking';
