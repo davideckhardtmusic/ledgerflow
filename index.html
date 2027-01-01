@@ -164,6 +164,53 @@
                 </div>
             </div>
 
+            <!-- Income & Credits Breakdown Bar -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+                    <div>
+                        <h3 class="text-base font-semibold text-slate-900 dark:text-white">Credits Breakdown</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">All external money coming in (Savings transfers excluded) &bull; Click any segment to inspect</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-5">
+                        <div>
+                            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">True Income</div>
+                            <div id="credits-true-income" class="text-lg font-extrabold text-emerald-600 dark:text-emerald-400">$0.00</div>
+                        </div>
+                        <div class="h-8 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block"></div>
+                        <div>
+                            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Credits</div>
+                            <div id="credits-total" class="text-lg font-extrabold text-slate-900 dark:text-white">$0.00</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Segmented Bar -->
+                <div id="credits-bar" class="w-full h-4 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden flex gap-0.5 p-0.5"></div>
+
+                <!-- Legend Pills -->
+                <div id="credits-legend" class="flex flex-wrap gap-2 mt-3"></div>
+
+                <!-- Expandable Category Detail Drawer -->
+                <div id="credits-detail" class="hidden mt-4 pt-4 border-t border-slate-200/80 dark:border-slate-800">
+                    <div class="flex items-center justify-between gap-2 mb-2.5">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span id="credits-detail-dot" class="w-2.5 h-2.5 rounded-full shrink-0"></span>
+                            <h4 id="credits-detail-title" class="text-sm font-bold text-slate-900 dark:text-white truncate"></h4>
+                            <span id="credits-detail-meta" class="text-xs text-slate-500 dark:text-slate-400 shrink-0"></span>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button id="credits-detail-view-tx" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition">
+                                View in Transactions &rarr;
+                            </button>
+                            <button id="credits-detail-close" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition" title="Close">
+                                <i class="fa-solid fa-xmark text-sm"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="credits-detail-list" class="max-h-52 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/80 text-xs"></div>
+                </div>
+            </div>
+
             <!-- Charts Row: Cash Flow + Doughnut -->
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col">
@@ -1283,9 +1330,151 @@
                 document.getElementById('kpi-savings-rate').textContent = savingsRate + '% savings rate';
                 document.getElementById('kpi-savings-bar').style.width = Math.min(100, savingsRate) + '%';
 
+                renderCreditsBar();
                 renderTopOtherMerchants(data);
                 renderRecentTransactions(data);
                 renderCharts(data);
+            }
+
+            let selectedCreditCat = null;
+
+            function isInternalSavingsTransfer(tx) {
+                const cat = (tx.category || '').toLowerCase();
+                const desc = (tx.description || '').toLowerCase();
+                return cat === 'transfer' || cat === 'transfer from savings to checking' || desc.includes('funds transfer');
+            }
+
+            function renderCreditsBar() {
+                const barEl = document.getElementById('credits-bar');
+                const legendEl = document.getElementById('credits-legend');
+                const trueEl = document.getElementById('credits-true-income');
+                const totalEl = document.getElementById('credits-total');
+                const detailEl = document.getElementById('credits-detail');
+                if (!barEl || !legendEl || !trueEl || !totalEl || !detailEl) return;
+
+                const periodCredits = getFilteredTransactions(false).filter(function (tx) {
+                    return tx.type === 'income' && !isInternalSavingsTransfer(tx);
+                });
+
+                let trueIncome = 0;
+                let totalCredits = 0;
+                const byCat = {};
+
+                periodCredits.forEach(function (tx) {
+                    totalCredits += tx.amount;
+                    if (isActualIncomeSource(tx)) trueIncome += tx.amount;
+                    const cat = normalizeCategory(tx.category) || 'Other Income';
+                    if (!byCat[cat]) byCat[cat] = { cat: cat, total: 0, txs: [] };
+                    byCat[cat].total += tx.amount;
+                    byCat[cat].txs.push(tx);
+                });
+
+                trueEl.textContent = formatCurrency(trueIncome);
+                totalEl.textContent = formatCurrency(totalCredits);
+
+                const sorted = Object.values(byCat).sort(function (a, b) { return b.total - a.total; });
+
+                if (!sorted.length || totalCredits <= 0) {
+                    barEl.innerHTML = '';
+                    legendEl.innerHTML = '<span class="text-xs text-slate-400">No external credits in this period.</span>';
+                    detailEl.classList.add('hidden');
+                    selectedCreditCat = null;
+                    return;
+                }
+
+                function openCreditDetail(catName) {
+                    if (selectedCreditCat === catName && !detailEl.classList.contains('hidden')) {
+                        selectedCreditCat = null;
+                        detailEl.classList.add('hidden');
+                        renderCreditsBar();
+                        return;
+                    }
+                    selectedCreditCat = catName;
+                    const entry = byCat[catName];
+                    if (!entry) return;
+                    const color = getCategoryColor(catName);
+                    const pct = totalCredits > 0 ? ((entry.total / totalCredits) * 100).toFixed(1) : '0.0';
+                    document.getElementById('credits-detail-dot').style.background = color;
+                    document.getElementById('credits-detail-title').textContent = catName;
+                    document.getElementById('credits-detail-meta').textContent = formatCurrency(entry.total) + ' (' + pct + '% • ' + entry.txs.length + ' tx)';
+                    const viewBtn = document.getElementById('credits-detail-view-tx');
+                    viewBtn.onclick = function () {
+                        populateCategoryDropdowns();
+                        const txCat = document.getElementById('tx-cat-filter');
+                        const txType = document.getElementById('tx-type-filter');
+                        if (txCat) txCat.value = catName;
+                        if (txType) txType.value = 'income';
+                        switchTab('transactions');
+                    };
+                    document.getElementById('credits-detail-close').onclick = function () {
+                        selectedCreditCat = null;
+                        detailEl.classList.add('hidden');
+                        renderCreditsBar();
+                    };
+                    document.getElementById('credits-detail-list').innerHTML = entry.txs.map(function (t) {
+                        return '<div class="py-2 flex items-center justify-between gap-3">' +
+                            '<div class="min-w-0 flex items-center gap-3">' +
+                            '<span class="text-slate-400 tabular-nums shrink-0">' + escapeHtml(t.date) + '</span>' +
+                            '<span class="font-medium text-slate-800 dark:text-slate-200 truncate">' + escapeHtml(t.description) + '</span>' +
+                            '</div>' +
+                            '<span class="font-bold text-emerald-600 dark:text-emerald-400 tabular-nums shrink-0">+' + formatCurrency(t.amount) + '</span>' +
+                            '</div>';
+                    }).join('');
+                    detailEl.classList.remove('hidden');
+                    renderCreditsBarHighlight();
+                }
+
+                function renderCreditsBarHighlight() {
+                    barEl.querySelectorAll('button[data-credit-cat]').forEach(function (seg) {
+                        const c = seg.getAttribute('data-credit-cat');
+                        seg.style.opacity = (!selectedCreditCat || selectedCreditCat === c) ? '1' : '0.35';
+                    });
+                    legendEl.querySelectorAll('button[data-credit-cat]').forEach(function (pill) {
+                        const c = pill.getAttribute('data-credit-cat');
+                        const active = selectedCreditCat === c;
+                        pill.classList.toggle('ring-2', active);
+                        pill.classList.toggle('ring-indigo-500', active);
+                    });
+                }
+
+                barEl.innerHTML = sorted.map(function (item) {
+                    const pct = (item.total / totalCredits) * 100;
+                    const color = getCategoryColor(item.cat);
+                    return '<button type="button" data-credit-cat="' + escapeHtml(item.cat) + '" ' +
+                        'class="h-full first:rounded-l-full last:rounded-r-full transition-opacity hover:opacity-90 focus:outline-none cursor-pointer" ' +
+                        'style="width:' + Math.max(pct, 1.2).toFixed(2) + '%; background:' + color + ';" ' +
+                        'title="' + escapeHtml(item.cat) + ': ' + formatCurrency(item.total) + ' (' + pct.toFixed(1) + '%)"></button>';
+                }).join('');
+
+                legendEl.innerHTML = sorted.map(function (item) {
+                    const pct = ((item.total / totalCredits) * 100).toFixed(1);
+                    const color = getCategoryColor(item.cat);
+                    return '<button type="button" data-credit-cat="' + escapeHtml(item.cat) + '" ' +
+                        'class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/70 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer">' +
+                        '<span class="w-2 h-2 rounded-full shrink-0" style="background:' + color + ';"></span>' +
+                        '<span class="text-slate-700 dark:text-slate-200">' + escapeHtml(item.cat) + '</span>' +
+                        '<span class="font-bold text-slate-900 dark:text-white tabular-nums">' + formatCurrency(item.total) + '</span>' +
+                        '<span class="text-slate-400 tabular-nums">' + pct + '%</span>' +
+                        '</button>';
+                }).join('');
+
+                barEl.querySelectorAll('button[data-credit-cat]').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        openCreditDetail(btn.getAttribute('data-credit-cat'));
+                    });
+                });
+                legendEl.querySelectorAll('button[data-credit-cat]').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        openCreditDetail(btn.getAttribute('data-credit-cat'));
+                    });
+                });
+
+                if (selectedCreditCat && byCat[selectedCreditCat]) {
+                    renderCreditsBarHighlight();
+                } else {
+                    selectedCreditCat = null;
+                    detailEl.classList.add('hidden');
+                }
             }
 
             function renderTopOtherMerchants(data) {
