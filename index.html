@@ -824,7 +824,14 @@
                 return clean;
             }
 
+            function isActualIncomeSource(tx) {
+                if (!tx || tx.type !== 'income') return false;
+                const desc = (tx.description || '').toLowerCase();
+                return desc.includes('blue tree') || desc.includes('real life') || desc.includes('iccu') || desc.includes('payroll');
+            }
+
             function isTransferOrCC(tx) {
+                if (isActualIncomeSource(tx)) return false;
                 const cat = (tx.category || '').toLowerCase();
                 const desc = (tx.description || '').toLowerCase();
                 if (cat === 'transfer' || cat === 'credit card payment') return true;
@@ -834,6 +841,9 @@
 
             function autoCategorize(desc, type) {
                 const lower = String(desc || '').toLowerCase();
+                if (type === 'income' && (lower.includes('blue tree') || lower.includes('real life') || lower.includes('iccu') || lower.includes('payroll'))) {
+                    return 'Salary';
+                }
                 for (let i = 0; i < rules.length; i++) {
                     const rule = rules[i];
                     if (rule.keyword && lower.includes(rule.keyword.toLowerCase())) {
@@ -990,8 +1000,9 @@
                         if (page.data.length < 1000) break;
                     }
                     if (allTx.length) {
+                        let recategorized = false;
                         transactions = allTx.map(function (r) {
-                            return {
+                            const tx = {
                                 id: r.id,
                                 date: r.date,
                                 description: r.description,
@@ -1000,8 +1011,14 @@
                                 category: r.category,
                                 source: r.source || 'Bank'
                             };
+                            if (isActualIncomeSource(tx) && (tx.category === 'Transfer' || tx.category === 'Giving & Charity' || tx.category === 'Other Income')) {
+                                tx.category = 'Salary';
+                                recategorized = true;
+                            }
+                            return tx;
                         });
                         isSampleData = false;
+                        if (recategorized) saveState();
                     }
                     if (ruleRes.data && ruleRes.data.length) {
                         rules = ruleRes.data.map(function (r) { return { keyword: r.keyword, category: r.category }; });
