@@ -631,7 +631,7 @@
             ];
 
             const INCOME_CATEGORIES = [
-                'Income', 'Salary', 'Real Life', 'Blue Tree', 'Paradigm Income', 'Fed Tax Return', 'Tax Refund Income',
+                'Income', 'Salary', 'Real Life', 'Blue Tree', 'Paradigm Income', 'Fed Tax Return', 'State Refund',
                 'Tom and Sue Payment', 'Zelle Payment', 'Freelance & Clients', 'Lessons & Coaching',
                 'Investments & Dividends', 'Other Income'
             ];
@@ -916,7 +916,7 @@
                 if (lower.includes('funds transfer frmdep')) return 'Transfer from Savings to Checking';
                 if (type === 'income') {
                     if (isFedTaxReturnDesc(lower)) return 'Fed Tax Return';
-                    if (isTaxRefundIncomeDesc(lower)) return 'Tax Refund Income';
+                    if (isTaxRefundIncomeDesc(lower)) return 'State Refund';
                     if (lower.includes('david eckhardt ext trans')) return 'Paradigm Income';
                     if (lower.includes('real life')) return 'Real Life';
                     if (lower.includes('blue tree') || lower.includes('bluetree')) return 'Blue Tree';
@@ -1104,8 +1104,8 @@
                                 if (isFedTaxReturnDesc(dLower) && tx.category !== 'Fed Tax Return') {
                                     tx.category = 'Fed Tax Return';
                                     recategorized = true;
-                                } else if (isTaxRefundIncomeDesc(dLower) && tx.category !== 'Tax Refund Income') {
-                                    tx.category = 'Tax Refund Income';
+                                } else if (isTaxRefundIncomeDesc(dLower) && tx.category !== 'State Refund') {
+                                    tx.category = 'State Refund';
                                     recategorized = true;
                                 } else if (dLower.includes('david eckhardt ext trans') && tx.category !== 'Paradigm Income') {
                                     tx.category = 'Paradigm Income';
