@@ -1135,7 +1135,6 @@
                                     tx.category = 'Tom and Sue Payment';
                                     recategorized = true;
                                 }
-                            }
                             } else if (tx.type === 'expense') {
                                 if ((dLower.includes('super 1') || dLower.includes('super one') || dLower.includes('super food')) && tx.category !== 'Groceries') {
                                     tx.category = 'Groceries';
