@@ -682,11 +682,16 @@
             const DEFAULT_RULES = [
                 { keyword: 'super 1 foods', category: 'Groceries' },
                 { keyword: 'super 1', category: 'Groceries' },
+                { keyword: 'super one', category: 'Groceries' },
+                { keyword: 'super food', category: 'Groceries' },
                 { keyword: 'jitterz', category: 'Dining & Coffee' },
                 { keyword: 'lifecafe', category: 'Dining & Coffee' },
                 { keyword: "mcdonald's", category: 'Dining & Coffee' },
                 { keyword: 'mcdonalds', category: 'Dining & Coffee' },
                 { keyword: 'walmart', category: 'Shopping' },
+                { keyword: 'wal-mart', category: 'Shopping' },
+                { keyword: 'wm supercenter', category: 'Shopping' },
+                { keyword: 'wm super center', category: 'Shopping' },
                 { keyword: 'amazon', category: 'Shopping' },
                 { keyword: 'amzn', category: 'Shopping' },
                 { keyword: 'dollar tree', category: 'Shopping' },
@@ -924,6 +929,10 @@
                     if (lower.includes('iccu') || lower.includes('payroll')) return 'Salary';
                     if (lower.includes('deposit')) return 'Tom and Sue Payment';
                 }
+                if (type === 'expense') {
+                    if (lower.includes('super 1') || lower.includes('super one') || lower.includes('super food')) return 'Groceries';
+                    if (lower.includes('walmart') || lower.includes('wal-mart') || lower.includes('wm supercenter') || lower.includes('wm super center')) return 'Shopping';
+                }
                 for (let i = 0; i < rules.length; i++) {
                     const rule = rules[i];
                     if (rule.keyword && lower.includes(rule.keyword.toLowerCase())) {
@@ -1124,6 +1133,15 @@
                                     recategorized = true;
                                 } else if (!isFedTaxReturnDesc(dLower) && !isTaxRefundIncomeDesc(dLower) && !dLower.includes('david eckhardt ext trans') && !dLower.includes('zelle') && !isRealLife && !isBlueTree && !isSalarySrc && dLower.includes('deposit') && tx.category !== 'Tom and Sue Payment') {
                                     tx.category = 'Tom and Sue Payment';
+                                    recategorized = true;
+                                }
+                            }
+                            } else if (tx.type === 'expense') {
+                                if ((dLower.includes('super 1') || dLower.includes('super one') || dLower.includes('super food')) && tx.category !== 'Groceries') {
+                                    tx.category = 'Groceries';
+                                    recategorized = true;
+                                } else if ((dLower.includes('walmart') || dLower.includes('wal-mart') || dLower.includes('wm supercenter') || dLower.includes('wm super center')) && (tx.category === 'Other Expense' || tx.category === 'Uncategorized')) {
+                                    tx.category = 'Shopping';
                                     recategorized = true;
                                 }
                             }
@@ -1558,6 +1576,14 @@
             let doughnutDrillPath = [];
             let lastExpenseData = [];
 
+            function normalizeMerchantName(desc) {
+                const raw = String(desc || 'Unknown').trim();
+                const d = raw.toLowerCase().replace(/\s+/g, ' ');
+                if (d.includes('super 1') || d.includes('super one') || d.includes('super food')) return 'Super 1';
+                if (d.includes('walmart') || d.includes('wal-mart') || d.includes('wm supercenter') || d.includes('wm super center')) return 'Walmart';
+                return raw;
+            }
+
             function getDaisyDiskSlices(expenseData) {
                 let scoped = expenseData.slice();
                 let title = 'All Spending';
@@ -1584,14 +1610,14 @@
                     } else if (step.type === 'merchant') {
                         parentMerchant = step.value;
                         scoped = scoped.filter(function (t) {
-                            return (t.description || 'Unknown').trim() === step.value;
+                            return normalizeMerchantName(t.description) === step.value;
                         });
                         title = step.value;
                         levelType = 'transactions';
                     } else if (step.type === 'small_merchants') {
                         const keepSet = step.names;
                         scoped = scoped.filter(function (t) {
-                            return keepSet.indexOf((t.description || 'Unknown').trim()) !== -1;
+                            return keepSet.indexOf(normalizeMerchantName(t.description)) !== -1;
                         });
                         title = 'Other Merchants';
                         levelType = 'merchants_flat';
@@ -1631,7 +1657,7 @@
                 } else if (levelType === 'merchants' || levelType === 'merchants_flat') {
                     const map = {};
                     scoped.forEach(function (t) {
-                        const m = (t.description || 'Unknown').trim();
+                        const m = normalizeMerchantName(t.description);
                         map[m] = (map[m] || 0) + t.amount;
                     });
                     const sorted = Object.entries(map).sort(function (a, b) { return b[1] - a[1]; });
