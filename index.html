@@ -1174,7 +1174,7 @@
                         sorted.map(function (c) {
                             return '<option value="' + escapeHtml(c) + '">' + escapeHtml(c) + '</option>';
                         }).join('') + createOpt;
-                    txCatFilter.value = sorted.includes(current) ? current : 'all';
+                    txCatFilter.value = (current === '__excluded_transfers__' || sorted.includes(current)) ? current : 'all';
                 }
 
                 const ruleCat = document.getElementById('rule-category-input');
