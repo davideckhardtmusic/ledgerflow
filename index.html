@@ -573,7 +573,7 @@
             ];
 
             const INCOME_CATEGORIES = [
-                'Income', 'Salary', 'Freelance & Clients', 'Lessons & Coaching',
+                'Income', 'Salary', 'Paradigm Income', 'Freelance & Clients', 'Lessons & Coaching',
                 'Investments & Dividends', 'Other Income'
             ];
 
@@ -827,7 +827,7 @@
             function isActualIncomeSource(tx) {
                 if (!tx || tx.type !== 'income') return false;
                 const desc = (tx.description || '').toLowerCase();
-                return desc.includes('blue tree') || desc.includes('real life') || desc.includes('iccu') || desc.includes('payroll');
+                return desc.includes('blue tree') || desc.includes('real life') || desc.includes('iccu') || desc.includes('payroll') || desc.includes('david eckhardt ext trans');
             }
 
             function isTransferOrCC(tx) {
@@ -841,8 +841,11 @@
 
             function autoCategorize(desc, type) {
                 const lower = String(desc || '').toLowerCase();
-                if (type === 'income' && (lower.includes('blue tree') || lower.includes('real life') || lower.includes('iccu') || lower.includes('payroll'))) {
-                    return 'Salary';
+                if (type === 'income') {
+                    if (lower.includes('david eckhardt ext trans')) return 'Paradigm Income';
+                    if (lower.includes('blue tree') || lower.includes('real life') || lower.includes('iccu') || lower.includes('payroll')) {
+                        return 'Salary';
+                    }
                 }
                 for (let i = 0; i < rules.length; i++) {
                     const rule = rules[i];
@@ -1011,9 +1014,15 @@
                                 category: r.category,
                                 source: r.source || 'Bank'
                             };
-                            if (isActualIncomeSource(tx) && (tx.category === 'Transfer' || tx.category === 'Giving & Charity' || tx.category === 'Other Income')) {
-                                tx.category = 'Salary';
-                                recategorized = true;
+                            if (isActualIncomeSource(tx)) {
+                                const dLower = (tx.description || '').toLowerCase();
+                                if (dLower.includes('david eckhardt ext trans') && tx.category !== 'Paradigm Income') {
+                                    tx.category = 'Paradigm Income';
+                                    recategorized = true;
+                                } else if (!dLower.includes('david eckhardt ext trans') && (tx.category === 'Transfer' || tx.category === 'Giving & Charity' || tx.category === 'Other Income')) {
+                                    tx.category = 'Salary';
+                                    recategorized = true;
+                                }
                             }
                             return tx;
                         });
