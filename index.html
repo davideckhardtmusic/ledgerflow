@@ -1170,6 +1170,7 @@
                     const current = txCatFilter.value || 'all';
                     const sorted = allCats.slice().sort();
                     txCatFilter.innerHTML = '<option value="all">All Categories</option>' +
+                        '<option value="__excluded_transfers__">🔍 Excluded Transfers &amp; CC Payments</option>' +
                         sorted.map(function (c) {
                             return '<option value="' + escapeHtml(c) + '">' + escapeHtml(c) + '</option>';
                         }).join('') + createOpt;
@@ -1753,7 +1754,11 @@
 
                 const filtered = getFilteredTransactions(false).filter(function (tx) {
                     if (q && tx.description.toLowerCase().indexOf(q) === -1 && tx.category.toLowerCase().indexOf(q) === -1) return false;
-                    if (cat !== 'all' && tx.category !== cat) return false;
+                    if (cat === '__excluded_transfers__') {
+                        if (!isTransferOrCC(tx)) return false;
+                    } else if (cat !== 'all' && tx.category !== cat) {
+                        return false;
+                    }
                     if (type !== 'all' && tx.type !== type) return false;
                     return true;
                 });
