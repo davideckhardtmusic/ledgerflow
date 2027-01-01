@@ -1594,31 +1594,80 @@
                 { match: 'amazon prime', name: 'Amazon Prime', search: 'amazon prime' },
                 { match: 'amzn prime', name: 'Amazon Prime', search: 'amzn prime' },
                 { match: 'prime video', name: 'Prime Video', search: 'prime video' },
+                { match: 'amzn digital', name: 'Amazon Digital', search: 'amzn digital' },
                 { match: 'adobe', name: 'Adobe', search: 'adobe' },
                 { match: 'spotify', name: 'Spotify', search: 'spotify' },
                 { match: 'apple.com/bill', name: 'Apple / iCloud', search: 'apple.com/bill' },
                 { match: 'icloud', name: 'Apple / iCloud', search: 'icloud' },
                 { match: 'hulu', name: 'Hulu', search: 'hulu' },
+                { match: 'hbo', name: 'Max (HBO)', search: 'hbo' },
+                { match: 'max.com', name: 'Max (HBO)', search: 'max.com' },
                 { match: 'youtube', name: 'YouTube', search: 'youtube' },
                 { match: 'paramount', name: 'Paramount+', search: 'paramount' },
                 { match: 'peacock', name: 'Peacock', search: 'peacock' },
+                { match: 'sling', name: 'Sling TV', search: 'sling' },
+                { match: 'fubo', name: 'FuboTV', search: 'fubo' },
+                { match: 'crunchyroll', name: 'Crunchyroll', search: 'crunchyroll' },
                 { match: 'chatgpt', name: 'ChatGPT / OpenAI', search: 'chatgpt' },
                 { match: 'openai', name: 'ChatGPT / OpenAI', search: 'openai' },
                 { match: 'anthropic', name: 'Claude / Anthropic', search: 'anthropic' },
                 { match: 'claude.ai', name: 'Claude / Anthropic', search: 'claude' },
                 { match: 'microsoft', name: 'Microsoft 365', search: 'microsoft' },
+                { match: 'google *', name: 'Google Subscription', search: 'google *' },
+                { match: 'google one', name: 'Google One', search: 'google one' },
                 { match: 'dropbox', name: 'Dropbox', search: 'dropbox' },
                 { match: 'canva', name: 'Canva', search: 'canva' },
+                { match: 'notion', name: 'Notion', search: 'notion' },
+                { match: 'grammarly', name: 'Grammarly', search: 'grammarly' },
+                { match: '1password', name: '1Password', search: '1password' },
+                { match: 'nordvpn', name: 'NordVPN', search: 'nordvpn' },
+                { match: 'expressvpn', name: 'ExpressVPN', search: 'expressvpn' },
+                { match: 'proton', name: 'Proton', search: 'proton' },
                 { match: 'zoom', name: 'Zoom', search: 'zoom' },
+                { match: 'github', name: 'GitHub', search: 'github' },
+                { match: 'vercel', name: 'Vercel', search: 'vercel' },
+                { match: 'squarespace', name: 'Squarespace', search: 'squarespace' },
+                { match: 'godaddy', name: 'GoDaddy', search: 'godaddy' },
                 { match: 'planet fitness', name: 'Planet Fitness', search: 'planet fitness' },
+                { match: 'peloton', name: 'Peloton', search: 'peloton' },
+                { match: 'headspace', name: 'Headspace', search: 'headspace' },
+                { match: 'calm.com', name: 'Calm', search: 'calm' },
                 { match: 'sirius', name: 'SiriusXM', search: 'sirius' },
                 { match: 'kindle', name: 'Kindle Unlimited', search: 'kindle' },
                 { match: 'patreon', name: 'Patreon', search: 'patreon' },
+                { match: 'substack', name: 'Substack', search: 'substack' },
+                { match: 'nytimes', name: 'NY Times', search: 'nytimes' },
                 { match: 'ring', name: 'Ring', search: 'ring' },
+                { match: 'arlo', name: 'Arlo', search: 'arlo' },
+                { match: 'norton', name: 'Norton', search: 'norton' },
+                { match: 'lifelock', name: 'LifeLock', search: 'lifelock' },
+                { match: 'ancestry', name: 'Ancestry', search: 'ancestry' },
                 { match: 'playstation', name: 'PlayStation', search: 'playstation' },
                 { match: 'xbox', name: 'Xbox', search: 'xbox' },
                 { match: 'nintendo', name: 'Nintendo', search: 'nintendo' }
             ];
+
+            const SUBSCRIPTION_SIGNAL_WORDS = [
+                'recurring', 'monthly', 'autopay', 'auto pay', 'auto-pay',
+                'subscr', 'membership', 'member', 'cloud', 'vpn', 'hosting',
+                'app store', 'digital', 'streaming', 'saas', 'pro plan', 'plus plan'
+            ];
+
+            const NON_SUBSCRIPTION_CATS = new Set([
+                'Groceries', 'Dining & Coffee', 'Gas & Fuel', 'Transfer',
+                'Transfer from Savings to Checking', 'Credit Card Payment',
+                'Cash', 'Check', 'Giving & Charity', 'Home & DIY', 'Auto & Maintenance'
+            ]);
+
+            const STORAGE_DISMISSED_SUBS_KEY = 'ledgerflow_dismissed_subs_v1';
+            function getDismissedSubs() {
+                try { return JSON.parse(localStorage.getItem(STORAGE_DISMISSED_SUBS_KEY) || '[]'); } catch (e) { return []; }
+            }
+            function dismissSub(name) {
+                const list = getDismissedSubs();
+                if (!list.includes(name)) list.push(name);
+                try { localStorage.setItem(STORAGE_DISMISSED_SUBS_KEY, JSON.stringify(list)); } catch (e) {}
+            }
 
             function renderSubscriptionWatchdog(data) {
                 const listEl = document.getElementById('sub-watchdog-list');
@@ -1627,12 +1676,14 @@
                 const subEl = document.getElementById('sub-watchdog-subtitle');
                 if (!listEl || !monthlyEl || !totalEl || !subEl) return;
 
+                const dismissed = new Set(getDismissedSubs());
                 const expenses = (data || []).filter(function (t) { return t.type === 'expense'; });
                 const knownGroups = {};
                 const unknownGroups = {};
 
                 expenses.forEach(function (tx) {
                     const d = String(tx.description || '').toLowerCase().replace(/\s+/g, ' ').trim();
+                    const cat = normalizeCategory(tx.category) || 'Other Expense';
                     let matched = null;
                     for (let i = 0; i < KNOWN_SUBSCRIPTION_MATCHERS.length; i++) {
                         if (d.includes(KNOWN_SUBSCRIPTION_MATCHERS[i].match)) {
@@ -1640,21 +1691,26 @@
                             break;
                         }
                     }
-                    const isSubCat = normalizeCategory(tx.category) === 'Subscriptions';
-                    if (matched || isSubCat) {
+                    const isSubCat = cat === 'Subscriptions';
+                    const hasSignal = !NON_SUBSCRIPTION_CATS.has(cat) && SUBSCRIPTION_SIGNAL_WORDS.some(function (w) { return d.includes(w); });
+
+                    if (matched || isSubCat || hasSignal) {
                         const key = matched ? matched.name : normalizeMerchantName(tx.description);
+                        if (dismissed.has(key)) return;
                         const searchTerm = matched ? matched.search : key;
                         if (!knownGroups[key]) {
-                            knownGroups[key] = { name: key, search: searchTerm, kind: 'Subscription', txs: [], total: 0, months: new Set() };
+                            knownGroups[key] = { name: key, search: searchTerm, kind: matched || isSubCat ? 'Subscription' : 'Likely Sub', txs: [], total: 0, months: new Set() };
                         }
                         knownGroups[key].txs.push(tx);
                         knownGroups[key].total += tx.amount;
                         knownGroups[key].months.add(String(tx.date || '').slice(0, 7));
-                    } else {
+                    } else if (!NON_SUBSCRIPTION_CATS.has(cat)) {
                         const cleanKey = d.replace(/\*[a-z0-9-]+$/i, '').replace(/#\s*\d+/g, '').replace(/\b\d{4,}\b/g, '').replace(/\s{2,}/g, ' ').trim();
                         if (!cleanKey || cleanKey.length < 4) return;
+                        const displayName = normalizeMerchantName(tx.description);
+                        if (dismissed.has(displayName)) return;
                         if (!unknownGroups[cleanKey]) {
-                            unknownGroups[cleanKey] = { name: normalizeMerchantName(tx.description), search: cleanKey, kind: 'Recurring', txs: [], total: 0, months: new Set() };
+                            unknownGroups[cleanKey] = { name: displayName, search: cleanKey, kind: 'Recurring', txs: [], total: 0, months: new Set() };
                         }
                         unknownGroups[cleanKey].txs.push(tx);
                         unknownGroups[cleanKey].total += tx.amount;
@@ -1662,7 +1718,7 @@
                     }
                 });
 
-                // Detect recurring patterns (>= 2 distinct months & consistent amount within $1.50 or 3%)
+                // Err on the side of flagging: 2+ distinct months within 25% variance OR 3+ distinct months any amount
                 const flagged = Object.values(knownGroups);
                 Object.values(unknownGroups).forEach(function (g) {
                     if (g.months.size < 2 || g.txs.length < 2) return;
@@ -1670,7 +1726,7 @@
                     const minA = Math.min.apply(null, amounts);
                     const maxA = Math.max.apply(null, amounts);
                     const avgA = g.total / g.txs.length;
-                    if (avgA > 0 && (maxA - minA) <= Math.max(1.5, avgA * 0.03)) {
+                    if (g.months.size >= 3 || (avgA > 0 && (maxA - minA) <= Math.max(3.0, avgA * 0.25))) {
                         flagged.push(g);
                     }
                 });
@@ -1689,7 +1745,7 @@
                 monthlyEl.textContent = formatCurrency(sumMonthly) + '/mo';
                 totalEl.textContent = formatCurrency(sumPeriod);
                 subEl.textContent = flagged.length
-                    ? (flagged.length + (flagged.length === 1 ? ' subscription/recurring charge' : ' subscriptions & recurring charges') + ' flagged • Click any card to inspect')
+                    ? (flagged.length + (flagged.length === 1 ? ' possible subscription' : ' possible subscriptions & recurring charges') + ' • Tap to inspect, × to ignore')
                     : 'No subscriptions or recurring charges detected in this period';
 
                 if (!flagged.length) {
@@ -1702,8 +1758,10 @@
                     const badgeClass = g.kind === 'Subscription'
                         ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
                         : 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400';
-                    return '<button type="button" data-sub-idx="' + idx + '" class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70 hover:border-amber-400/70 transition text-left flex flex-col gap-1.5">' +
-                        '<div class="flex items-center justify-between gap-2">' +
+                    return '<div class="relative p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70 hover:border-amber-400/70 transition flex flex-col gap-1.5">' +
+                        '<button type="button" data-sub-dismiss="' + escapeHtml(g.name) + '" title="Not a subscription (hide)" class="absolute top-2 right-2 w-5 h-5 rounded-md text-slate-400 hover:text-rose-500 hover:bg-slate-200/60 dark:hover:bg-slate-700/60 flex items-center justify-center text-[11px] z-10">&times;</button>' +
+                        '<button type="button" data-sub-idx="' + idx + '" class="text-left flex flex-col gap-1.5 pr-6">' +
+                        '<div class="flex items-center gap-2">' +
                         '<span class="text-xs font-bold text-slate-900 dark:text-white truncate">' + escapeHtml(g.name) + '</span>' +
                         '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 ' + badgeClass + '">' + g.kind + '</span>' +
                         '</div>' +
@@ -1712,8 +1770,16 @@
                         '<span class="text-xs font-semibold text-rose-500 tabular-nums">' + formatCurrency(g.total) + ' total</span>' +
                         '</div>' +
                         '<div class="text-[11px] text-slate-500 dark:text-slate-400">' + g.txs.length + (g.txs.length === 1 ? ' charge' : ' charges') + (latestDate ? ' &bull; Last: ' + escapeHtml(latestDate) : '') + '</div>' +
-                        '</button>';
+                        '</button></div>';
                 }).join('');
+
+                listEl.querySelectorAll('button[data-sub-dismiss]').forEach(function (btn) {
+                    btn.addEventListener('click', function (e) {
+                        e.stopPropagation();
+                        dismissSub(btn.getAttribute('data-sub-dismiss'));
+                        renderSubscriptionWatchdog(data);
+                    });
+                });
 
                 listEl.querySelectorAll('button[data-sub-idx]').forEach(function (btn) {
                     btn.addEventListener('click', function () {
