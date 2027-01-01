@@ -844,11 +844,14 @@
             function isActualIncomeSource(tx) {
                 if (!tx || tx.type !== 'income') return false;
                 const desc = (tx.description || '').toLowerCase();
-                return desc.includes('blue tree') || desc.includes('real life') || desc.includes('iccu') || desc.includes('payroll') || desc.includes('david eckhardt ext trans') || desc.includes('deposit') || desc.includes('zelle') || isTaxRefundIncomeDesc(desc);
+                const cat = (tx.category || '').toLowerCase();
+                return desc.includes('blue tree') || desc.includes('bluetree') || desc.includes('real life') || desc.includes('david eckhardt ext trans') || cat === 'paradigm income';
             }
 
             function isTransferOrCC(tx) {
-                if (isActualIncomeSource(tx)) return false;
+                if (tx && tx.type === 'income') {
+                    return !isActualIncomeSource(tx);
+                }
                 const cat = (tx.category || '').toLowerCase();
                 const desc = (tx.description || '').toLowerCase();
                 if (cat === 'transfer' || cat === 'transfer from savings to checking' || cat === 'credit card payment') return true;
@@ -1263,9 +1266,17 @@
                 const net = income - expense;
                 const savingsRate = income > 0 ? Math.max(0, Math.round((net / income) * 100)) : 0;
 
+                const allInflows = getFilteredTransactions(false).reduce(function (sum, tx) {
+                    return tx.type === 'income' ? sum + tx.amount : sum;
+                }, 0);
+                const toggleEl = document.getElementById('exclude-transfers-toggle');
+                const isExcluding = toggleEl && toggleEl.checked;
+
                 document.getElementById('kpi-balance').textContent = formatCurrency(net);
                 document.getElementById('kpi-income').textContent = formatCurrency(income);
-                document.getElementById('kpi-income-count').textContent = incCount + (incCount === 1 ? ' deposit' : ' deposits');
+                document.getElementById('kpi-income-count').textContent = isExcluding
+                    ? (incCount + (incCount === 1 ? ' paycheck' : ' paychecks') + ' • All inflows: ' + formatCurrency(allInflows))
+                    : (incCount + (incCount === 1 ? ' deposit' : ' deposits') + ' (all inflows)');
                 document.getElementById('kpi-expenses').textContent = formatCurrency(expense);
                 document.getElementById('kpi-expense-count').textContent = expCount + (expCount === 1 ? ' transaction' : ' transactions');
                 document.getElementById('kpi-tx-count').textContent = data.length.toLocaleString();
