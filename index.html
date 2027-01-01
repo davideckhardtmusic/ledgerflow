@@ -585,7 +585,7 @@
 
             const INCOME_CATEGORIES = [
                 'Income', 'Salary', 'Paradigm Income', 'Tax Refund Income',
-                'Freelance & Clients', 'Lessons & Coaching',
+                'Tom and Sue Payment', 'Freelance & Clients', 'Lessons & Coaching',
                 'Investments & Dividends', 'Other Income'
             ];
 
@@ -844,7 +844,7 @@
             function isActualIncomeSource(tx) {
                 if (!tx || tx.type !== 'income') return false;
                 const desc = (tx.description || '').toLowerCase();
-                return desc.includes('blue tree') || desc.includes('real life') || desc.includes('iccu') || desc.includes('payroll') || desc.includes('david eckhardt ext trans') || isTaxRefundIncomeDesc(desc);
+                return desc.includes('blue tree') || desc.includes('real life') || desc.includes('iccu') || desc.includes('payroll') || desc.includes('david eckhardt ext trans') || desc.includes('deposit') || isTaxRefundIncomeDesc(desc);
             }
 
             function isTransferOrCC(tx) {
@@ -864,6 +864,7 @@
                     if (lower.includes('blue tree') || lower.includes('real life') || lower.includes('iccu') || lower.includes('payroll')) {
                         return 'Salary';
                     }
+                    if (lower.includes('deposit')) return 'Tom and Sue Payment';
                 }
                 for (let i = 0; i < rules.length; i++) {
                     const rule = rules[i];
@@ -1034,14 +1035,18 @@
                             };
                             if (isActualIncomeSource(tx)) {
                                 const dLower = (tx.description || '').toLowerCase();
+                                const isSalarySrc = dLower.includes('blue tree') || dLower.includes('real life') || dLower.includes('iccu') || dLower.includes('payroll');
                                 if (isTaxRefundIncomeDesc(dLower) && tx.category !== 'Tax Refund Income') {
                                     tx.category = 'Tax Refund Income';
                                     recategorized = true;
                                 } else if (dLower.includes('david eckhardt ext trans') && tx.category !== 'Paradigm Income') {
                                     tx.category = 'Paradigm Income';
                                     recategorized = true;
-                                } else if (!isTaxRefundIncomeDesc(dLower) && !dLower.includes('david eckhardt ext trans') && (tx.category === 'Transfer' || tx.category === 'Giving & Charity' || tx.category === 'Other Income')) {
+                                } else if (isSalarySrc && (tx.category === 'Transfer' || tx.category === 'Giving & Charity' || tx.category === 'Other Income')) {
                                     tx.category = 'Salary';
+                                    recategorized = true;
+                                } else if (!isTaxRefundIncomeDesc(dLower) && !dLower.includes('david eckhardt ext trans') && !isSalarySrc && dLower.includes('deposit') && tx.category !== 'Tom and Sue Payment') {
+                                    tx.category = 'Tom and Sue Payment';
                                     recategorized = true;
                                 }
                             }
