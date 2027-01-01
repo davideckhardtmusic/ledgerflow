@@ -120,31 +120,40 @@
         <section id="tab-dashboard" class="tab-panel space-y-6">
             <!-- KPI Cards -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                <div id="kpi-card-net" role="button" tabindex="0" class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm cursor-pointer transition hover:shadow-md hover:border-indigo-400/60">
                     <div class="flex items-center justify-between mb-3">
                         <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Net Cash Flow</span>
                         <span class="w-8 h-8 rounded-xl bg-indigo-500/15 text-indigo-500 flex items-center justify-center"><i class="fa-solid fa-wallet text-sm"></i></span>
                     </div>
                     <div id="kpi-balance" class="text-2xl font-extrabold text-slate-900 dark:text-white">$0.00</div>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Filtered period net</p>
+                    <div class="flex items-center justify-between mt-1">
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Filtered period net</p>
+                        <span class="text-[10px] font-semibold text-indigo-500">Explore &darr;</span>
+                    </div>
                 </div>
 
-                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                <div id="kpi-card-income" role="button" tabindex="0" class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm cursor-pointer transition hover:shadow-md hover:border-emerald-400/60">
                     <div class="flex items-center justify-between mb-3">
                         <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Income</span>
                         <span class="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center"><i class="fa-solid fa-arrow-trend-up text-sm"></i></span>
                     </div>
                     <div id="kpi-income" class="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">$0.00</div>
-                    <p id="kpi-income-count" class="text-xs text-slate-500 dark:text-slate-400 mt-1">0 deposits</p>
+                    <div class="flex items-center justify-between gap-2 mt-1">
+                        <p id="kpi-income-count" class="text-xs text-slate-500 dark:text-slate-400 truncate">0 deposits</p>
+                        <span class="text-[10px] font-semibold text-emerald-500 shrink-0">Explore &darr;</span>
+                    </div>
                 </div>
 
-                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                <div id="kpi-card-expenses" role="button" tabindex="0" class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm cursor-pointer transition hover:shadow-md hover:border-rose-400/60">
                     <div class="flex items-center justify-between mb-3">
                         <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Expenses</span>
                         <span class="w-8 h-8 rounded-xl bg-rose-500/15 text-rose-500 flex items-center justify-center"><i class="fa-solid fa-arrow-trend-down text-sm"></i></span>
                     </div>
                     <div id="kpi-expenses" class="text-2xl font-extrabold text-rose-600 dark:text-rose-400">$0.00</div>
-                    <p id="kpi-expense-count" class="text-xs text-slate-500 dark:text-slate-400 mt-1">0 transactions</p>
+                    <div class="flex items-center justify-between gap-2 mt-1">
+                        <p id="kpi-expense-count" class="text-xs text-slate-500 dark:text-slate-400 truncate">0 transactions</p>
+                        <span class="text-[10px] font-semibold text-rose-500 shrink-0">Explore &darr;</span>
+                    </div>
                 </div>
 
                 <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
@@ -225,10 +234,10 @@
                     </div>
                 </div>
 
-                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col">
+                <div id="daisy-explorer-card" class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col">
                     <div class="flex items-start justify-between gap-2 mb-3">
                         <div class="min-w-0">
-                            <h3 class="text-base font-semibold text-slate-900 dark:text-white">Spending Explorer</h3>
+                            <h3 id="daisy-explorer-title" class="text-base font-semibold text-slate-900 dark:text-white">Spending Explorer</h3>
                             <div id="doughnut-breadcrumbs" class="flex flex-wrap items-center gap-1 text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                                 <span>Click a slice to zoom in</span>
                             </div>
@@ -1612,7 +1621,35 @@
             }
 
             let doughnutDrillPath = [];
-            let lastExpenseData = [];
+            let daisyMode = 'expense'; // 'net' | 'income' | 'expense'
+            let lastFilteredData = [];
+
+            function updateKpiCardSelection() {
+                const map = {
+                    net: { id: 'kpi-card-net', ring: 'ring-indigo-500' },
+                    income: { id: 'kpi-card-income', ring: 'ring-emerald-500' },
+                    expense: { id: 'kpi-card-expenses', ring: 'ring-rose-500' }
+                };
+                Object.keys(map).forEach(function (k) {
+                    const el = document.getElementById(map[k].id);
+                    if (!el) return;
+                    el.classList.remove('ring-2', 'ring-indigo-500', 'ring-emerald-500', 'ring-rose-500');
+                    if (daisyMode === k) el.classList.add('ring-2', map[k].ring);
+                });
+                const titleEl = document.getElementById('daisy-explorer-title');
+                if (titleEl) {
+                    titleEl.textContent = daisyMode === 'net' ? 'Net Cash Flow Explorer' : (daisyMode === 'income' ? 'Income Explorer' : 'Spending Explorer');
+                }
+            }
+
+            function selectDaisyMode(mode) {
+                daisyMode = mode;
+                doughnutDrillPath = [];
+                updateKpiCardSelection();
+                renderSpendingDaisyDisk();
+                const card = document.getElementById('daisy-explorer-card');
+                if (card) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
 
             function normalizeMerchantName(desc) {
                 const raw = String(desc || 'Unknown').trim();
@@ -1622,26 +1659,40 @@
                 return raw;
             }
 
-            function getDaisyDiskSlices(expenseData) {
-                let scoped = expenseData.slice();
-                let title = 'All Spending';
-                let levelType = 'categories';
+            function getDaisyDiskSlices(allData) {
+                let flowType = daisyMode; // 'net' | 'income' | 'expense'
+                let scoped = allData.slice();
+                if (flowType === 'income') {
+                    scoped = scoped.filter(function (t) { return t.type === 'income'; });
+                } else if (flowType === 'expense') {
+                    scoped = scoped.filter(function (t) { return t.type === 'expense'; });
+                }
+
+                let title = flowType === 'net' ? 'Net Cash Flow' : (flowType === 'income' ? 'All Income' : 'All Spending');
+                let levelType = flowType === 'net' ? 'net_root' : 'categories';
                 let parentCategory = null;
                 let parentMerchant = null;
 
                 for (let i = 0; i < doughnutDrillPath.length; i++) {
                     const step = doughnutDrillPath[i];
-                    if (step.type === 'category') {
+                    if (step.type === 'flow') {
+                        flowType = step.value;
+                        scoped = allData.filter(function (t) { return t.type === step.value; });
+                        title = step.value === 'income' ? 'All Income' : 'All Expenses';
+                        levelType = 'categories';
+                    } else if (step.type === 'category') {
                         parentCategory = step.value;
+                        const fallback = flowType === 'income' ? 'Other Income' : 'Other Expense';
                         scoped = scoped.filter(function (t) {
-                            return (normalizeCategory(t.category) || 'Other Expense') === step.value;
+                            return (normalizeCategory(t.category) || fallback) === step.value;
                         });
                         title = step.value;
                         levelType = 'merchants';
                     } else if (step.type === 'small_cats') {
                         const keepSet = step.names;
+                        const fallback = flowType === 'income' ? 'Other Income' : 'Other Expense';
                         scoped = scoped.filter(function (t) {
-                            return keepSet.indexOf(normalizeCategory(t.category) || 'Other Expense') !== -1;
+                            return keepSet.indexOf(normalizeCategory(t.category) || fallback) !== -1;
                         });
                         title = 'Other Categories';
                         levelType = 'categories_flat';
@@ -1662,13 +1713,26 @@
                     }
                 }
 
-                const total = scoped.reduce(function (s, t) { return s + t.amount; }, 0);
+                let total = scoped.reduce(function (s, t) { return s + t.amount; }, 0);
+                let centerDisplayTotal = total;
                 let items = [];
 
-                if (levelType === 'categories' || levelType === 'categories_flat') {
+                if (levelType === 'net_root') {
+                    let inc = 0;
+                    let exp = 0;
+                    scoped.forEach(function (t) {
+                        if (t.type === 'income') inc += t.amount;
+                        else exp += t.amount;
+                    });
+                    total = inc + exp;
+                    centerDisplayTotal = inc - exp;
+                    if (inc > 0) items.push({ label: 'Income', value: inc, color: '#10b981', action: { type: 'flow', value: 'income' } });
+                    if (exp > 0) items.push({ label: 'Expenses', value: exp, color: '#ef4444', action: { type: 'flow', value: 'expense' } });
+                } else if (levelType === 'categories' || levelType === 'categories_flat') {
+                    const fallback = flowType === 'income' ? 'Other Income' : 'Other Expense';
                     const map = {};
                     scoped.forEach(function (t) {
-                        const cat = normalizeCategory(t.category) || 'Other Expense';
+                        const cat = normalizeCategory(t.category) || fallback;
                         map[cat] = (map[cat] || 0) + t.amount;
                     });
                     const sorted = Object.entries(map).sort(function (a, b) { return b[1] - a[1]; });
@@ -1741,8 +1805,40 @@
                     });
                 }
 
-                return { title: title, total: total, items: items, parentCategory: parentCategory, parentMerchant: parentMerchant };
+                return { title: title, total: total, centerTotal: centerDisplayTotal, items: items, parentCategory: parentCategory, parentMerchant: parentMerchant };
             }
+
+            const slicePercentPlugin = {
+                id: 'slicePercentPlugin',
+                afterDatasetsDraw: function (chart) {
+                    const ctx = chart.ctx;
+                    const meta = chart.getDatasetMeta(0);
+                    const dataArr = (chart.data.datasets[0] && chart.data.datasets[0].data) || [];
+                    const total = dataArr.reduce(function (s, v) { return s + Number(v || 0); }, 0);
+                    if (!total || !meta || !meta.data) return;
+
+                    ctx.save();
+                    ctx.font = '700 11px Inter, system-ui, -apple-system, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    meta.data.forEach(function (arc, i) {
+                        const angle = arc.endAngle - arc.startAngle;
+                        if (angle < 0.25) return; // skip tiny slivers (< ~4%)
+                        const val = Number(dataArr[i] || 0);
+                        const pct = Math.round((val / total) * 100);
+                        if (pct <= 0) return;
+                        const midAngle = (arc.startAngle + arc.endAngle) / 2;
+                        const r = (arc.innerRadius + arc.outerRadius) / 2;
+                        const x = arc.x + Math.cos(midAngle) * r;
+                        const y = arc.y + Math.sin(midAngle) * r;
+                        ctx.fillStyle = 'rgba(0,0,0,0.45)';
+                        ctx.fillText(pct + '%', x + 0.5, y + 0.8);
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillText(pct + '%', x, y);
+                    });
+                    ctx.restore();
+                }
+            };
 
             function renderSpendingDaisyDisk() {
                 if (typeof Chart === 'undefined') return;
@@ -1755,7 +1851,8 @@
                     charts.doughnut = null;
                 }
 
-                const state = getDaisyDiskSlices(lastExpenseData);
+                updateKpiCardSelection();
+                const state = getDaisyDiskSlices(lastFilteredData);
                 const items = state.items;
 
                 // Update center hub
@@ -1766,7 +1863,7 @@
                 if (centerBtn && centerLabel && centerTotal && centerHint) {
                     centerBtn.classList.remove('hidden');
                     centerLabel.textContent = state.title;
-                    centerTotal.textContent = formatCurrency(state.total);
+                    centerTotal.textContent = formatCurrency(state.centerTotal);
                     centerHint.classList.toggle('hidden', doughnutDrillPath.length === 0);
                     centerBtn.style.cursor = doughnutDrillPath.length > 0 ? 'pointer' : 'default';
                     centerBtn.onclick = function () {
@@ -1785,7 +1882,9 @@
                     } else {
                         const crumbs = ['<button type="button" data-bc-idx="-1" class="font-semibold text-indigo-500 hover:underline">All</button>'];
                         doughnutDrillPath.forEach(function (step, idx) {
-                            const name = step.value || (step.type === 'small_cats' ? 'Other Categories' : 'Other Merchants');
+                            const name = step.type === 'flow'
+                                ? (step.value === 'income' ? 'Income' : 'Expenses')
+                                : (step.value || (step.type === 'small_cats' ? 'Other Categories' : 'Other Merchants'));
                             const isLast = idx === doughnutDrillPath.length - 1;
                             crumbs.push('<span class="text-slate-400">&rsaquo;</span>');
                             if (isLast) {
@@ -1840,6 +1939,7 @@
 
                 charts.doughnut = new Chart(dCtx, {
                     type: 'doughnut',
+                    plugins: [slicePercentPlugin],
                     data: {
                         labels: items.map(function (it) { return it.label; }),
                         datasets: [{
@@ -1957,10 +2057,10 @@
                     });
                 }
 
-                // 2. Spending Explorer (DaisyDisk-style drill-down Doughnut)
-                lastExpenseData = data.filter(function (t) { return t.type === 'expense'; });
+                // 2. Interactive DaisyDisk Explorer (Net / Income / Expenses)
+                lastFilteredData = data.slice();
                 const catTotals = {};
-                lastExpenseData.forEach(function (tx) {
+                data.filter(function (t) { return t.type === 'expense'; }).forEach(function (tx) {
                     const cat = normalizeCategory(tx.category) || 'Other Expense';
                     catTotals[cat] = (catTotals[cat] || 0) + tx.amount;
                 });
@@ -2428,6 +2528,11 @@
                     renderBudgets();
                     showToast('Sample data cleared');
                 });
+
+                // Clickable KPI cards -> switch DaisyDisk Explorer mode
+                document.getElementById('kpi-card-net').addEventListener('click', function () { selectDaisyMode('net'); });
+                document.getElementById('kpi-card-income').addEventListener('click', function () { selectDaisyMode('income'); });
+                document.getElementById('kpi-card-expenses').addEventListener('click', function () { selectDaisyMode('expense'); });
 
                 // Dashboard buttons
                 document.getElementById('dash-show-largest-btn').addEventListener('click', function () {
