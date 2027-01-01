@@ -702,6 +702,8 @@
                 { keyword: 'korner jifi stop', category: 'Gas & Fuel' },
                 { keyword: 'express post', category: 'Gas & Fuel' },
                 { keyword: 'verizon', category: 'Utilities' },
+                { keyword: 'avista', category: 'Utilities' },
+                { keyword: 'tractor supply', category: 'Pets' },
                 { keyword: 'capital one', category: 'Credit Card Payment' },
                 { keyword: 'real life ministries', category: 'Giving & Charity' },
                 { keyword: 'real life ministri', category: 'Giving & Charity' },
@@ -932,6 +934,8 @@
                 if (type === 'expense') {
                     if (lower.includes('super 1') || lower.includes('super one') || lower.includes('super food')) return 'Groceries';
                     if (lower.includes('walmart') || lower.includes('wal-mart') || lower.includes('wm supercenter') || lower.includes('wm super center')) return 'Shopping';
+                    if (lower.includes('avista')) return 'Utilities';
+                    if (lower.includes('tractor supply')) return 'Pets';
                 }
                 for (let i = 0; i < rules.length; i++) {
                     const rule = rules[i];
@@ -1141,6 +1145,12 @@
                                     recategorized = true;
                                 } else if ((dLower.includes('walmart') || dLower.includes('wal-mart') || dLower.includes('wm supercenter') || dLower.includes('wm super center')) && (tx.category === 'Other Expense' || tx.category === 'Uncategorized')) {
                                     tx.category = 'Shopping';
+                                    recategorized = true;
+                                } else if (dLower.includes('avista') && tx.category !== 'Utilities') {
+                                    tx.category = 'Utilities';
+                                    recategorized = true;
+                                } else if (dLower.includes('tractor supply') && tx.category !== 'Pets') {
+                                    tx.category = 'Pets';
                                     recategorized = true;
                                 }
                             }
