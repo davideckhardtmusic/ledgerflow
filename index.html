@@ -1688,7 +1688,7 @@
             function isInternalSavingsTransfer(tx) {
                 const cat = (tx.category || '').toLowerCase();
                 const desc = (tx.description || '').toLowerCase();
-                return cat === 'transfer' || cat === 'transfer from savings to checking' || desc.includes('funds transfer') || desc.includes('online transfer');
+                return cat === 'transfer from savings to checking' || desc.includes('funds transfer') || desc.includes('online transfer') || desc.includes('dep xxxx9283');
             }
 
             function renderCreditsBar() {
