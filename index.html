@@ -1688,7 +1688,11 @@
             function isInternalSavingsTransfer(tx) {
                 const cat = (tx.category || '').toLowerCase();
                 const desc = (tx.description || '').toLowerCase();
-                return cat === 'transfer from savings to checking' || desc.includes('funds transfer') || desc.includes('online transfer') || desc.includes('dep xxxx9283');
+                // Never exclude HELOC loan payments (4316) or transfers to other accounts (3236, 9225, 3375)
+                if (desc.includes('to loan') || desc.includes('4316') || desc.includes('3236') || desc.includes('9225') || desc.includes('3375')) {
+                    return false;
+                }
+                return cat === 'transfer from savings to checking' || desc.includes('funds transfer') || desc.includes('online transfer') || desc.includes('dep xxxx9283') || desc.includes('dep xxxx5630');
             }
 
             function renderCreditsBar() {
