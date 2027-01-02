@@ -870,10 +870,11 @@
                 { keyword: 'lifecafe', category: 'Dining & Coffee' },
                 { keyword: "mcdonald's", category: 'Dining & Coffee' },
                 { keyword: 'mcdonalds', category: 'Dining & Coffee' },
-                { keyword: 'walmart', category: 'Shopping' },
-                { keyword: 'wal-mart', category: 'Shopping' },
-                { keyword: 'wm supercenter', category: 'Shopping' },
-                { keyword: 'wm super center', category: 'Shopping' },
+                { keyword: 'walmart', category: 'Groceries' },
+                { keyword: 'wal-mart', category: 'Groceries' },
+                { keyword: 'wm supercenter', category: 'Groceries' },
+                { keyword: 'wm super center', category: 'Groceries' },
+                { keyword: 'costco', category: 'Groceries' },
                 { keyword: 'amazon', category: 'Shopping' },
                 { keyword: 'amzn', category: 'Shopping' },
                 { keyword: 'dollar tree', category: 'Shopping' },
@@ -1186,8 +1187,7 @@
                     if (lower.includes('deposit')) return 'Tom and Sue Payment';
                 }
                 if (type === 'expense') {
-                    if (lower.includes('super 1') || lower.includes('super one') || lower.includes('super food')) return 'Groceries';
-                    if (lower.includes('walmart') || lower.includes('wal-mart') || lower.includes('wm supercenter') || lower.includes('wm super center')) return 'Shopping';
+                    if (lower.includes('super 1') || lower.includes('super one') || lower.includes('super food') || lower.includes('walmart') || lower.includes('wal-mart') || lower.includes('wm supercenter') || lower.includes('wm super center') || lower.includes('costco')) return 'Groceries';
                     if (lower.includes('avista')) return 'Utilities';
                     if (lower.includes('tractor supply')) return 'Pets';
                 }
@@ -1424,11 +1424,8 @@
                                 if ((dLower.includes('4316') || dLower.includes('transfer to loan')) && tx.category !== 'HELOC Loan') {
                                     tx.category = 'HELOC Loan';
                                     recategorized = true;
-                                } else if ((dLower.includes('super 1') || dLower.includes('super one') || dLower.includes('super food')) && tx.category !== 'Groceries') {
+                                } else if ((dLower.includes('super 1') || dLower.includes('super one') || dLower.includes('super food') || dLower.includes('walmart') || dLower.includes('wal-mart') || dLower.includes('wm supercenter') || dLower.includes('wm super center') || dLower.includes('costco')) && tx.category !== 'Groceries') {
                                     tx.category = 'Groceries';
-                                    recategorized = true;
-                                } else if ((dLower.includes('walmart') || dLower.includes('wal-mart') || dLower.includes('wm supercenter') || dLower.includes('wm super center')) && (tx.category === 'Other Expense' || tx.category === 'Uncategorized')) {
-                                    tx.category = 'Shopping';
                                     recategorized = true;
                                 } else if (dLower.includes('avista') && tx.category !== 'Utilities') {
                                     tx.category = 'Utilities';
@@ -2244,6 +2241,7 @@
                 const d = raw.toLowerCase().replace(/\s+/g, ' ');
                 if (d.includes('super 1') || d.includes('super one') || d.includes('super food')) return 'Super 1';
                 if (d.includes('walmart') || d.includes('wal-mart') || d.includes('wm supercenter') || d.includes('wm super center')) return 'Walmart';
+                if (d.includes('costco')) return 'Costco';
                 return raw;
             }
 
