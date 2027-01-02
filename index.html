@@ -64,6 +64,11 @@
                         <input type="checkbox" id="exclude-transfers-toggle" checked class="rounded text-indigo-600 focus:ring-indigo-500">
                         <span>Exclude Transfers &amp; CC Payments</span>
                     </label>
+                    <select id="account-filter" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="all">All Accounts</option>
+                        <option value="Checking">Checking (9283)</option>
+                        <option value="Savings">Savings (5630)</option>
+                    </select>
                     <select id="period-filter" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
                         <option value="this_year">This Year</option>
                         <option value="30d">Last 30 Days</option>
@@ -95,6 +100,9 @@
                 </button>
                 <button type="button" data-tab="budgets" class="nav-tab px-3.5 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-2 whitespace-nowrap text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
                     <i class="fa-solid fa-bullseye"></i> Budgets
+                </button>
+                <button type="button" data-tab="debt" class="nav-tab px-3.5 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-2 whitespace-nowrap text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <i class="fa-solid fa-landmark"></i> Debt
                 </button>
             </nav>
         </div>
@@ -422,12 +430,21 @@
                 <div>
                     <h2 class="text-lg font-bold text-slate-900 dark:text-white">Import Bank CSV</h2>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                        Native support for <strong>Columbia Bank</strong> exports (<code>Post Date, Description, Debit, Credit, Status, Classification</code>) and standard 3-column CSVs (<code>Date, Description, Amount</code>).
+                        Native support for <strong>Columbia Bank &amp; Umpqua</strong> exports (Checking, Savings, and HELOC Loan CSVs) as well as standard 3-column CSVs.
                     </p>
                 </div>
 
                 <!-- Import Options -->
-                <div class="flex flex-wrap gap-5 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70">
+                <div class="flex flex-wrap items-center gap-5 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70">
+                    <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                        <span>Destination:</span>
+                        <select id="opt-import-account" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="auto">Auto-detect from CSV</option>
+                            <option value="Checking">Checking (9283)</option>
+                            <option value="Savings">Savings (5630)</option>
+                            <option value="debt">HELOC / Debt (4316-1)</option>
+                        </select>
+                    </label>
                     <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer select-none">
                         <input type="checkbox" id="opt-skip-pending" checked class="rounded text-indigo-600 focus:ring-indigo-500">
                         <span>Skip &ldquo;Pending&rdquo; transactions</span>
@@ -562,6 +579,130 @@
                 <div id="budgets-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
             </div>
         </section>
+
+        <!-- ==================== DEBT TAB ==================== -->
+        <section id="tab-debt" class="tab-panel hidden space-y-6">
+            <!-- Debt Header & Controls -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h2 class="text-lg font-bold text-slate-900 dark:text-white">Debt &amp; HELOC Tracker</h2>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-400">Columbia / Umpqua ****4316-1</span>
+                    </div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Tracks HELOC draws, principal paydown, and interest separately from checking &amp; savings cash flow.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                        <span class="text-slate-500 dark:text-slate-400">Credit Limit:</span>
+                        <input id="debt-limit-input" type="number" min="0" step="1000" placeholder="Optional ($)" class="w-24 bg-transparent text-slate-900 dark:text-white focus:outline-none">
+                    </label>
+                    <button type="button" id="debt-import-btn" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-file-csv"></i> Import HELOC CSV
+                    </button>
+                    <button type="button" id="debt-clear-btn" class="px-3 py-2 rounded-xl text-xs font-semibold bg-rose-500/15 hover:bg-rose-600 text-rose-600 dark:text-rose-400 hover:text-white transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-trash"></i> Clear Debt
+                    </button>
+                </div>
+            </div>
+
+            <!-- Debt KPI Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Current HELOC Balance</span>
+                        <span class="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-500 flex items-center justify-center"><i class="fa-solid fa-scale-balanced text-sm"></i></span>
+                    </div>
+                    <div id="debt-kpi-balance" class="text-2xl font-extrabold text-slate-900 dark:text-white">$0.00</div>
+                    <p id="debt-kpi-util" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Draws minus principal paid</p>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Principal Paid</span>
+                        <span class="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center"><i class="fa-solid fa-arrow-down text-sm"></i></span>
+                    </div>
+                    <div id="debt-kpi-principal" class="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">$0.00</div>
+                    <p id="debt-kpi-principal-count" class="text-xs text-slate-500 dark:text-slate-400 mt-1">0 principal payments</p>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Interest Paid</span>
+                        <span class="w-8 h-8 rounded-xl bg-rose-500/15 text-rose-500 flex items-center justify-center"><i class="fa-solid fa-percent text-sm"></i></span>
+                    </div>
+                    <div id="debt-kpi-interest" class="text-2xl font-extrabold text-rose-600 dark:text-rose-400">$0.00</div>
+                    <p id="debt-kpi-interest-count" class="text-xs text-slate-500 dark:text-slate-400 mt-1">0 interest payments</p>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Drawn</span>
+                        <span class="w-8 h-8 rounded-xl bg-indigo-500/15 text-indigo-500 flex items-center justify-center"><i class="fa-solid fa-arrow-up-right-from-square text-sm"></i></span>
+                    </div>
+                    <div id="debt-kpi-drawn" class="text-2xl font-extrabold text-slate-900 dark:text-white">$0.00</div>
+                    <p id="debt-kpi-drawn-count" class="text-xs text-slate-500 dark:text-slate-400 mt-1">0 draws</p>
+                </div>
+            </div>
+
+            <!-- Debt Charts -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col">
+                    <div class="mb-4">
+                        <h3 class="text-base font-semibold text-slate-900 dark:text-white">HELOC Balance Over Time</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Running principal balance across draws &amp; paydowns</p>
+                    </div>
+                    <div class="relative h-64 w-full flex-1">
+                        <canvas id="debtBalanceChart"></canvas>
+                    </div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col">
+                    <div class="mb-4">
+                        <h3 class="text-base font-semibold text-slate-900 dark:text-white">Monthly Payments: Principal vs. Interest</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">How much of each month&rsquo;s payment reduced principal vs. paid interest</p>
+                    </div>
+                    <div class="relative h-64 w-full flex-1">
+                        <canvas id="debtPaymentChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Debt Ledger Table -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-base font-semibold text-slate-900 dark:text-white">HELOC Activity Ledger</h3>
+                        <p id="debt-summary-label" class="text-xs text-slate-500 dark:text-slate-400">Showing 0 entries</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="relative">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                            <input id="debt-search" type="text" placeholder="Search description..." class="pl-8 pr-3 py-1.5 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <select id="debt-kind-filter" class="px-3 py-1.5 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="all">All Types</option>
+                            <option value="principal">Principal Payments</option>
+                            <option value="interest">Interest Payments</option>
+                            <option value="draw">Draws / Increases</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                <th class="py-2.5 pr-4 font-semibold">Date</th>
+                                <th class="py-2.5 pr-4 font-semibold">Description</th>
+                                <th class="py-2.5 pr-4 font-semibold">Type</th>
+                                <th class="py-2.5 pr-4 text-right font-semibold">Amount</th>
+                                <th class="py-2.5 pr-4 text-right font-semibold">Balance After</th>
+                                <th class="py-2.5 text-right font-semibold">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="all-debt-tbody" class="divide-y divide-slate-100 dark:divide-slate-800/60 text-xs sm:text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
     </main>
 
     <!-- Custom Confirm Modal (No alert/confirm) -->
@@ -654,6 +795,8 @@
             const STORAGE_CUSTOM_CATS_KEY = 'ledgerflow_custom_categories_v4';
             const STORAGE_SAMPLE_KEY = 'ledgerflow_is_sample_v4';
             const STORAGE_THEME_KEY = 'ledgerflow_theme_v4';
+            const STORAGE_DEBT_KEY = 'ledgerflow_debt_v1';
+            const STORAGE_DEBT_META_KEY = 'ledgerflow_debt_meta_v1';
 
             const CREATE_CAT_OPTION_VALUE = '__create_new_category__';
             const CREATE_CAT_OPTION_LABEL = '➕ + Create new category...';
@@ -669,7 +812,7 @@
             const INCOME_CATEGORIES = [
                 'Income', 'Salary', 'Real Life', 'Blue Tree', 'Paradigm Income', 'Fed Tax Return', 'State Refund',
                 'Tom and Sue Payment', 'Zelle Payment', 'Freelance & Clients', 'Lessons & Coaching',
-                'Investments & Dividends', 'Other Income'
+                'Investments & Dividends', 'Interest Income', 'Other Income'
             ];
 
             const ALL_CATEGORIES = INCOME_CATEGORIES.concat(EXPENSE_CATEGORIES);
@@ -712,6 +855,7 @@
                 'Freelance & Clients': '#10b981',
                 'Lessons & Coaching': '#14b8a6',
                 'Investments & Dividends': '#0ea5e9',
+                'Interest Income': '#0284c7',
                 'Other Income': '#84cc16'
             };
 
@@ -745,7 +889,11 @@
                 { keyword: 'real life ministri', category: 'Giving & Charity' },
                 { keyword: 'payroll', category: 'Salary' },
                 { keyword: 'funds transfer', category: 'Transfer' },
+                { keyword: 'online transfer', category: 'Transfer' },
                 { keyword: 'ext trans', category: 'Transfer' },
+                { keyword: 'interest credit', category: 'Interest Income' },
+                { keyword: 'interest paid added', category: 'Interest Income' },
+                { keyword: 'excessive w/d fee', category: 'Fees & Charges' },
                 { keyword: 'service charge', category: 'Fees & Charges' }
             ];
 
@@ -762,8 +910,11 @@
             let rules = [];
             let budgets = {};
             let customCategories = []; // Array of { name: string, color: string }
+            let debtTransactions = [];
+            let debtMeta = { creditLimit: 0 };
             let isSampleData = false;
             let pendingCsvRows = [];
+            let pendingCsvMode = 'transactions'; // 'transactions' | 'debt'
             let charts = {};
             let txSortField = 'date';
             let txSortDir = 'desc';
@@ -950,13 +1101,28 @@
                 const cat = (tx.category || '').toLowerCase();
                 const desc = (tx.description || '').toLowerCase();
                 if (cat === 'transfer' || cat === 'transfer from savings to checking' || cat === 'credit card payment') return true;
-                if (desc.includes('funds transfer') || desc.includes('ext trans')) return true;
+                if (desc.includes('funds transfer') || desc.includes('online transfer') || desc.includes('ext trans')) return true;
                 return false;
+            }
+
+            function getTxAccount(tx) {
+                if (!tx) return 'Checking';
+                if (tx.account === 'Savings') return 'Savings';
+                if (String(tx.source || '').toLowerCase().includes('savings')) return 'Savings';
+                const d = String(tx.description || '').toLowerCase();
+                if (d.includes('dep xxxx9283') || d.includes('via mobile. to 9283') || d.includes('via mobile. from 9283') ||
+                    d.includes('interest credit') || d.includes('interest paid added to account') || d.includes('excessive w/d fee')) {
+                    return 'Savings';
+                }
+                return 'Checking';
             }
 
             function autoCategorize(desc, type) {
                 const lower = String(desc || '').toLowerCase().replace(/\s+/g, ' ').trim();
-                if (lower.includes('funds transfer frmdep')) return 'Transfer from Savings to Checking';
+                if (lower.includes('funds transfer frmdep') || lower.includes('online transfer dep')) return 'Transfer from Savings to Checking';
+                if (lower.includes('funds transfer') || lower.includes('online transfer')) return 'Transfer';
+                if (lower.includes('interest credit') || lower.includes('interest paid added to account')) return 'Interest Income';
+                if (lower.includes('excessive w/d fee')) return 'Fees & Charges';
                 if (type === 'income') {
                     if (isFedTaxReturnDesc(lower)) return 'Fed Tax Return';
                     if (isTaxRefundIncomeDesc(lower)) return 'State Refund';
@@ -1226,6 +1392,8 @@
                     localStorage.setItem(STORAGE_BUDGETS_KEY, JSON.stringify(budgets));
                     localStorage.setItem(STORAGE_CUSTOM_CATS_KEY, JSON.stringify(customCategories));
                     localStorage.setItem(STORAGE_SAMPLE_KEY, isSampleData ? '1' : '0');
+                    localStorage.setItem(STORAGE_DEBT_KEY, JSON.stringify(debtTransactions));
+                    localStorage.setItem(STORAGE_DEBT_META_KEY, JSON.stringify(debtMeta));
                 } catch (e) {
                     console.warn('Could not save to localStorage:', e);
                 }
@@ -1245,6 +1413,11 @@
 
                     const savedCustomCats = localStorage.getItem(STORAGE_CUSTOM_CATS_KEY);
                     customCategories = savedCustomCats ? JSON.parse(savedCustomCats) : [];
+
+                    const savedDebt = localStorage.getItem(STORAGE_DEBT_KEY);
+                    debtTransactions = savedDebt ? JSON.parse(savedDebt) : [];
+                    const savedDebtMeta = localStorage.getItem(STORAGE_DEBT_META_KEY);
+                    debtMeta = savedDebtMeta ? JSON.parse(savedDebtMeta) : { creditLimit: 0 };
 
                     const savedTx = localStorage.getItem(STORAGE_TX_KEY);
                     if (savedTx) {
@@ -1282,7 +1455,10 @@
                 if (i1) i1.className = iconClass;
                 if (i2) i2.className = iconClass;
                 try { localStorage.setItem(STORAGE_THEME_KEY, isDark ? 'dark' : 'light'); } catch (e) {}
-                if (redrawCharts && Object.keys(charts).length) renderCharts();
+                if (redrawCharts && Object.keys(charts).length) {
+                    renderCharts();
+                    if (!document.getElementById('tab-debt').classList.contains('hidden')) renderDebtPage();
+                }
             }
 
             function toggleTheme() {
@@ -1376,10 +1552,13 @@
                     renderCustomCategories();
                 }
                 if (tabName === 'budgets') renderBudgets();
+                if (tabName === 'debt') renderDebtPage();
             }
 
             // ==================== FILTERING ====================
             function getFilteredTransactions(respectTransferToggle) {
+                const accountEl = document.getElementById('account-filter');
+                const accountVal = accountEl ? accountEl.value : 'all';
                 const periodEl = document.getElementById('period-filter');
                 const period = periodEl ? periodEl.value : 'this_year';
                 const toggleEl = document.getElementById('exclude-transfers-toggle');
@@ -1387,6 +1566,7 @@
                 const now = new Date();
 
                 return transactions.filter(function (tx) {
+                    if (accountVal !== 'all' && getTxAccount(tx) !== accountVal) return false;
                     if (excludeTransfers && isTransferOrCC(tx)) return false;
                     if (period === 'all') return true;
                     const d = new Date(tx.date + 'T00:00:00');
@@ -1451,7 +1631,7 @@
             function isInternalSavingsTransfer(tx) {
                 const cat = (tx.category || '').toLowerCase();
                 const desc = (tx.description || '').toLowerCase();
-                return cat === 'transfer' || cat === 'transfer from savings to checking' || desc.includes('funds transfer');
+                return cat === 'transfer' || cat === 'transfer from savings to checking' || desc.includes('funds transfer') || desc.includes('online transfer');
             }
 
             function renderCreditsBar() {
@@ -2403,6 +2583,10 @@
                 tbody.innerHTML = filtered.slice(0, 500).map(function (tx) {
                     const sign = tx.type === 'income' ? '+' : '-';
                     const amtClass = tx.type === 'income' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
+                    const acct = getTxAccount(tx);
+                    const acctBadge = acct === 'Savings'
+                        ? '<span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 mr-1">Savings</span>'
+                        : '<span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-slate-500/10 text-slate-500 dark:text-slate-400 mr-1">Checking</span>';
                     const list = ALL_CATEGORIES.includes(tx.category) ? ALL_CATEGORIES : [tx.category].concat(ALL_CATEGORIES);
                     const opts = list.map(function (c) {
                         const sel = c === tx.category ? ' selected' : '';
@@ -2414,7 +2598,7 @@
                         '<td class="py-2 pr-4">' +
                         '<select class="tx-cat-select px-2 py-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" data-tx-id="' + escapeHtml(tx.id) + '">' + opts + '</select>' +
                         '</td>' +
-                        '<td class="py-2 pr-4 whitespace-nowrap text-[11px] text-slate-500">' + escapeHtml(tx.source || 'Manual') + '</td>' +
+                        '<td class="py-2 pr-4 whitespace-nowrap text-[11px] text-slate-500">' + acctBadge + escapeHtml(tx.source || 'Manual') + '</td>' +
                         '<td class="py-2 pr-4 text-right whitespace-nowrap font-semibold ' + amtClass + '">' + sign + formatCurrency(tx.amount) + '</td>' +
                         '<td class="py-2 text-right whitespace-nowrap">' +
                         '<button type="button" class="tx-del-btn p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition" data-tx-id="' + escapeHtml(tx.id) + '" title="Delete"><i class="fa-solid fa-trash-can text-xs"></i></button>' +
@@ -2464,8 +2648,9 @@
                 }
 
                 const headers = parseCsvLine(lines[0]).map(function (h) { return h.toLowerCase().trim(); });
+                const idxAcct = headers.findIndex(function (h) { return h.includes('account number') || h === 'account'; });
                 const idxDate = headers.findIndex(function (h) { return h.includes('post date') || h === 'date' || h.includes('transaction date'); });
-                const idxDesc = headers.findIndex(function (h) { return h.includes('description') || h.includes('merchant') || h.includes('memo'); });
+                const idxDesc = headers.findIndex(function (h) { return h.includes('description') || h.includes('merchant') || h === 'memo' || h.includes('memo'); });
                 const idxDebit = headers.findIndex(function (h) { return h === 'debit' || h.includes('withdrawal'); });
                 const idxCredit = headers.findIndex(function (h) { return h === 'credit' || h.includes('deposit'); });
                 const idxAmount = headers.findIndex(function (h) { return h === 'amount'; });
@@ -2477,13 +2662,119 @@
                     return;
                 }
 
+                const destSelect = document.getElementById('opt-import-account');
+                const selectedDest = destSelect ? destSelect.value : 'auto';
                 const skipPending = document.getElementById('opt-skip-pending').checked;
                 const clearBefore = document.getElementById('opt-clear-before').checked;
-                const existingSet = new Set(clearBefore ? [] : transactions.map(txFingerprint));
 
+                // Auto-detect HELOC / Debt or Savings from account numbers & descriptions
+                let detectedMode = selectedDest;
+                if (detectedMode === 'auto') {
+                    let isHeloc = false;
+                    let isSavings = false;
+                    for (let i = 1; i < Math.min(lines.length, 40); i++) {
+                        const cols = parseCsvLine(lines[i]);
+                        const acct = idxAcct >= 0 ? String(cols[idxAcct] || '').toLowerCase() : '';
+                        const d = String(cols[idxDesc] || '').toLowerCase();
+                        if (acct.includes('4316') || d.includes('principal increase') || d.includes('payment principal amt') || d.includes('payment - dcx') || d.includes('regular payment (interest amt') || d === 'new note') {
+                            isHeloc = true;
+                            break;
+                        }
+                        if (acct.includes('5630') || d.includes('dep xxxx9283') || d.includes('via mobile. to 9283') || d.includes('via mobile. from 9283')) {
+                            isSavings = true;
+                        }
+                    }
+                    detectedMode = isHeloc ? 'debt' : (isSavings ? 'Savings' : 'Checking');
+                }
+
+                pendingCsvMode = detectedMode === 'debt' ? 'debt' : 'transactions';
                 pendingCsvRows = [];
                 let skippedPending = 0;
                 let skippedDupes = 0;
+
+                if (pendingCsvMode === 'debt') {
+                    const debtFp = function (r) {
+                        return r.date + '|' + String(r.description).trim().toLowerCase() + '|' + Number(r.amount).toFixed(2) + '|' + r.kind;
+                    };
+                    const existingDebtSet = new Set(clearBefore ? [] : debtTransactions.map(debtFp));
+                    for (let i = 1; i < lines.length; i++) {
+                        const cols = parseCsvLine(lines[i]);
+                        if (cols.length < 2) continue;
+                        const status = idxStatus >= 0 ? (cols[idxStatus] || '').toLowerCase() : '';
+                        if (skipPending && status.includes('pending')) {
+                            skippedPending++;
+                            continue;
+                        }
+                        const date = normalizeDate(cols[idxDate]);
+                        const desc = decodeHtmlEntities(cols[idxDesc] || 'Unknown').trim();
+                        const dLower = desc.toLowerCase();
+                        const debitVal = idxDebit >= 0 ? parseAmount(cols[idxDebit]) : NaN;
+                        const creditVal = idxCredit >= 0 ? parseAmount(cols[idxCredit]) : NaN;
+                        const amtVal = idxAmount >= 0 ? parseAmount(cols[idxAmount]) : NaN;
+
+                        let amount = 0;
+                        let kind = 'principal';
+                        if (!isNaN(debitVal) && debitVal > 0) {
+                            amount = debitVal;
+                            kind = 'draw';
+                        } else if (!isNaN(creditVal) && creditVal > 0) {
+                            amount = creditVal;
+                            kind = (dLower.includes('principal') || dLower.includes('special payment')) ? 'principal' : 'interest';
+                        } else if (!isNaN(amtVal) && amtVal !== 0) {
+                            amount = Math.abs(amtVal);
+                            kind = amtVal < 0 ? 'draw' : ((dLower.includes('principal') || dLower.includes('special payment')) ? 'principal' : 'interest');
+                        } else {
+                            continue;
+                        }
+
+                        const row = {
+                            id: 'debt_' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 6),
+                            date: date,
+                            description: desc,
+                            amount: Math.round(amount * 100) / 100,
+                            kind: kind,
+                            account: 'HELOC ****4316-1',
+                            source: 'Columbia / Umpqua'
+                        };
+                        const fp = debtFp(row);
+                        if (existingDebtSet.has(fp)) {
+                            skippedDupes++;
+                            continue;
+                        }
+                        existingDebtSet.add(fp);
+                        pendingCsvRows.push(row);
+                    }
+
+                    const statsEl = document.getElementById('csv-preview-stats');
+                    if (statsEl) {
+                        statsEl.textContent = 'HELOC / Debt CSV detected → ' + pendingCsvRows.length + ' ready to import to Debt page' +
+                            (skippedPending ? ' · ' + skippedPending + ' pending skipped' : '') +
+                            (skippedDupes ? ' · ' + skippedDupes + ' duplicates skipped' : '');
+                    }
+
+                    const previewTbody = document.getElementById('csv-preview-tbody');
+                    if (previewTbody) {
+                        previewTbody.innerHTML = pendingCsvRows.slice(0, 50).map(function (r) {
+                            const kindLabel = r.kind === 'draw' ? 'Draw / Increase' : (r.kind === 'principal' ? 'Principal Paid' : 'Interest Paid');
+                            const kindColor = r.kind === 'draw' ? '#f59e0b' : (r.kind === 'principal' ? '#10b981' : '#6366f1');
+                            const amtClass = r.kind === 'draw' ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400';
+                            const sign = r.kind === 'draw' ? '+' : '-';
+                            return '<tr>' +
+                                '<td class="py-2 px-3 whitespace-nowrap text-slate-500">' + escapeHtml(r.date) + '</td>' +
+                                '<td class="py-2 px-3 max-w-xs truncate text-slate-800 dark:text-slate-200">' + escapeHtml(r.description) + '</td>' +
+                                '<td class="py-2 px-3 whitespace-nowrap"><span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background:' + kindColor + '22; color:' + kindColor + ';">' + kindLabel + '</span></td>' +
+                                '<td class="py-2 px-3 whitespace-nowrap text-slate-500">Debt Page</td>' +
+                                '<td class="py-2 px-3 text-right whitespace-nowrap font-semibold ' + amtClass + '">' + sign + formatCurrency(r.amount) + '</td></tr>';
+                        }).join('');
+                    }
+
+                    const previewBox = document.getElementById('csv-preview-box');
+                    if (previewBox) previewBox.classList.remove('hidden');
+                    return;
+                }
+
+                const existingSet = new Set(clearBefore ? [] : transactions.map(txFingerprint));
+                const targetAccount = detectedMode === 'Savings' ? 'Savings' : 'Checking';
 
                 for (let i = 1; i < lines.length; i++) {
                     const cols = parseCsvLine(lines[i]);
@@ -2531,7 +2822,9 @@
                     const rawClass = idxClass >= 0 ? normalizeCategory(cols[idxClass] || '') : '';
                     const hasBankClass = rawClass && rawClass.toLowerCase() !== 'uncategorized';
                     const category = hasBankClass ? rawClass : autoCategorize(desc, type);
-                    const source = hasBankClass ? 'Bank' : 'Rule';
+                    const source = targetAccount === 'Savings'
+                        ? (hasBankClass ? 'Savings · Bank' : 'Savings · Rule')
+                        : (hasBankClass ? 'Bank' : 'Rule');
 
                     const row = {
                         id: 'tx_' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 6),
@@ -2540,7 +2833,8 @@
                         amount: Math.round(amount * 100) / 100,
                         type: type,
                         category: category,
-                        source: source
+                        source: source,
+                        account: targetAccount
                     };
 
                     const fp = txFingerprint(row);
@@ -2554,7 +2848,7 @@
 
                 const statsEl = document.getElementById('csv-preview-stats');
                 if (statsEl) {
-                    statsEl.textContent = pendingCsvRows.length + ' ready to import' +
+                    statsEl.textContent = targetAccount + ' CSV detected → ' + pendingCsvRows.length + ' ready to import' +
                         (skippedPending ? ' · ' + skippedPending + ' pending skipped' : '') +
                         (skippedDupes ? ' · ' + skippedDupes + ' duplicates skipped' : '');
                 }
@@ -2612,6 +2906,175 @@
                         escapeHtml(r.category) + '</span></div>' +
                         '<button type="button" class="rule-del-btn p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition" data-rule-idx="' + idx + '" title="Delete Rule">' +
                         '<i class="fa-solid fa-xmark text-xs"></i></button></div>';
+                }).join('');
+            }
+
+            // ==================== DEBT / HELOC PAGE ====================
+            let debtCharts = {};
+
+            function renderDebtPage() {
+                const limitInput = document.getElementById('debt-limit-input');
+                if (limitInput && debtMeta && debtMeta.creditLimit > 0 && !limitInput.value) {
+                    limitInput.value = debtMeta.creditLimit;
+                }
+
+                // Compute running balance chronologically
+                const chrono = debtTransactions.slice().sort(function (a, b) {
+                    return new Date(a.date) - new Date(b.date);
+                });
+                let runningBal = 0;
+                let totalDrawn = 0;
+                let totalPrincipal = 0;
+                let totalInterest = 0;
+                let drawCount = 0;
+                let principalCount = 0;
+                let interestCount = 0;
+
+                const balMap = {};
+                const byMonth = {};
+
+                chrono.forEach(function (r) {
+                    if (r.kind === 'draw') {
+                        runningBal += r.amount;
+                        totalDrawn += r.amount;
+                        drawCount++;
+                    } else if (r.kind === 'principal') {
+                        runningBal -= r.amount;
+                        totalPrincipal += r.amount;
+                        principalCount++;
+                    } else if (r.kind === 'interest') {
+                        totalInterest += r.amount;
+                        interestCount++;
+                    }
+                    balMap[r.id] = runningBal;
+
+                    const ym = String(r.date).slice(0, 7);
+                    if (!byMonth[ym]) byMonth[ym] = { principal: 0, interest: 0, endBal: runningBal };
+                    if (r.kind === 'principal') byMonth[ym].principal += r.amount;
+                    if (r.kind === 'interest') byMonth[ym].interest += r.amount;
+                    byMonth[ym].endBal = runningBal;
+                });
+
+                document.getElementById('debt-kpi-balance').textContent = formatCurrency(runningBal);
+                const limit = Number(debtMeta && debtMeta.creditLimit) || 0;
+                const utilEl = document.getElementById('debt-kpi-util');
+                if (limit > 0) {
+                    const pct = Math.min(100, Math.round((runningBal / limit) * 100));
+                    utilEl.textContent = pct + '% of ' + formatCurrency(limit) + ' limit · ' + formatCurrency(Math.max(0, limit - runningBal)) + ' avail';
+                } else {
+                    utilEl.textContent = 'Draws minus principal paid';
+                }
+
+                document.getElementById('debt-kpi-principal').textContent = formatCurrency(totalPrincipal);
+                document.getElementById('debt-kpi-principal-count').textContent = principalCount + (principalCount === 1 ? ' payment' : ' payments');
+                document.getElementById('debt-kpi-interest').textContent = formatCurrency(totalInterest);
+                document.getElementById('debt-kpi-interest-count').textContent = interestCount + (interestCount === 1 ? ' payment' : ' payments');
+                document.getElementById('debt-kpi-drawn').textContent = formatCurrency(totalDrawn);
+                document.getElementById('debt-kpi-drawn-count').textContent = drawCount + (drawCount === 1 ? ' draw' : ' draws');
+
+                // Render Charts
+                if (typeof Chart !== 'undefined') {
+                    const isDark = document.documentElement.classList.contains('dark');
+                    const textColor = isDark ? '#94a3b8' : '#475569';
+                    const gridColor = isDark ? '#1e293b' : '#e2e8f0';
+
+                    Object.keys(debtCharts).forEach(function (k) {
+                        if (debtCharts[k]) { debtCharts[k].destroy(); debtCharts[k] = null; }
+                    });
+
+                    const months = Object.keys(byMonth).sort();
+                    const monthLabels = months.map(function (k) {
+                        const parts = k.split('-');
+                        const d = new Date(Number(parts[0]), Number(parts[1]) - 1, 1);
+                        return d.toLocaleDateString('en-US', { month: 'short', year: '2-digit' });
+                    });
+
+                    const balCtx = document.getElementById('debtBalanceChart');
+                    if (balCtx) {
+                        debtCharts.balance = new Chart(balCtx, {
+                            type: 'line',
+                            data: {
+                                labels: monthLabels,
+                                datasets: [{
+                                    label: 'HELOC Balance',
+                                    data: months.map(function (k) { return Math.round(byMonth[k].endBal * 100) / 100; }),
+                                    borderColor: '#f59e0b',
+                                    backgroundColor: 'rgba(245, 158, 11, 0.15)',
+                                    borderWidth: 2.5,
+                                    tension: 0.3,
+                                    fill: true,
+                                    pointRadius: 3
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                scales: {
+                                    x: { grid: { display: false }, ticks: { color: textColor, font: { size: 11 } } },
+                                    y: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 11 }, callback: function (v) { return '$' + v.toLocaleString(); } } }
+                                },
+                                plugins: { legend: { display: false } }
+                            }
+                        });
+                    }
+
+                    const payCtx = document.getElementById('debtPaymentChart');
+                    if (payCtx) {
+                        debtCharts.payments = new Chart(payCtx, {
+                            type: 'bar',
+                            data: {
+                                labels: monthLabels,
+                                datasets: [
+                                    { label: 'Principal', data: months.map(function (k) { return Math.round(byMonth[k].principal * 100) / 100; }), backgroundColor: '#10b981', borderRadius: 4 },
+                                    { label: 'Interest', data: months.map(function (k) { return Math.round(byMonth[k].interest * 100) / 100; }), backgroundColor: '#f43f5e', borderRadius: 4 }
+                                ]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                scales: {
+                                    x: { stacked: true, grid: { display: false }, ticks: { color: textColor, font: { size: 11 } } },
+                                    y: { stacked: true, grid: { color: gridColor }, ticks: { color: textColor, font: { size: 11 }, callback: function (v) { return '$' + v.toLocaleString(); } } }
+                                },
+                                plugins: { legend: { position: 'top', labels: { color: textColor, usePointStyle: true, boxWidth: 8, font: { size: 11 } } } }
+                            }
+                        });
+                    }
+                }
+
+                // Render Table (newest first)
+                const q = (document.getElementById('debt-search').value || '').toLowerCase();
+                const kindFilter = document.getElementById('debt-kind-filter').value;
+                const filtered = chrono.slice().reverse().filter(function (r) {
+                    if (kindFilter !== 'all' && r.kind !== kindFilter) return false;
+                    if (q && r.description.toLowerCase().indexOf(q) === -1) return false;
+                    return true;
+                });
+
+                document.getElementById('debt-summary-label').textContent = 'Showing ' + filtered.length + (filtered.length === 1 ? ' entry' : ' entries');
+                const tbody = document.getElementById('all-debt-tbody');
+                if (!filtered.length) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="py-10 text-center text-slate-400 text-xs">No HELOC / debt entries yet. Click &ldquo;Import HELOC CSV&rdquo; to load your loan history.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = filtered.map(function (r) {
+                    const badge = r.kind === 'draw'
+                        ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-400">Draw</span>'
+                        : (r.kind === 'principal'
+                            ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">Principal</span>'
+                            : '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">Interest</span>');
+                    const amtClass = r.kind === 'draw' ? 'text-amber-600 dark:text-amber-400' : (r.kind === 'principal' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400');
+                    const sign = r.kind === 'draw' ? '+' : '-';
+                    return '<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">' +
+                        '<td class="py-2 pr-4 whitespace-nowrap text-xs text-slate-500 dark:text-slate-400">' + escapeHtml(r.date) + '</td>' +
+                        '<td class="py-2 pr-4 font-medium text-slate-900 dark:text-slate-100 max-w-xs truncate" title="' + escapeHtml(r.description) + '">' + escapeHtml(r.description) + '</td>' +
+                        '<td class="py-2 pr-4 whitespace-nowrap">' + badge + '</td>' +
+                        '<td class="py-2 pr-4 text-right whitespace-nowrap font-semibold ' + amtClass + '">' + sign + formatCurrency(r.amount) + '</td>' +
+                        '<td class="py-2 pr-4 text-right whitespace-nowrap font-semibold text-slate-700 dark:text-slate-300">' + formatCurrency(balMap[r.id] || 0) + '</td>' +
+                        '<td class="py-2 text-right whitespace-nowrap">' +
+                        '<button type="button" class="debt-del-btn p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition" data-debt-id="' + escapeHtml(r.id) + '" title="Delete"><i class="fa-solid fa-trash-can text-xs"></i></button>' +
+                        '</td></tr>';
                 }).join('');
             }
 
@@ -2738,6 +3201,11 @@
                     signOutBtn.classList.add('hidden');
                     authModal.classList.remove('hidden');
                     authModal.classList.add('flex');
+                });
+                document.getElementById('account-filter').addEventListener('change', function () {
+                    updateDashboard();
+                    renderTransactionsTable();
+                    renderBudgets();
                 });
                 document.getElementById('period-filter').addEventListener('change', function () {
                     updateDashboard();
@@ -2972,11 +3440,24 @@
                 });
                 document.getElementById('csv-confirm-btn').addEventListener('click', function () {
                     if (!pendingCsvRows.length) { showToast('No new rows to import'); return; }
-                    if (document.getElementById('opt-clear-before').checked) transactions = [];
+                    const clearBefore = document.getElementById('opt-clear-before').checked;
+                    const count = pendingCsvRows.length;
+                    if (pendingCsvMode === 'debt') {
+                        if (clearBefore) debtTransactions = [];
+                        debtTransactions = pendingCsvRows.concat(debtTransactions);
+                        pendingCsvRows = [];
+                        document.getElementById('csv-preview-box').classList.add('hidden');
+                        fileInput.value = '';
+                        saveState();
+                        renderDebtPage();
+                        switchTab('debt');
+                        showToast('Imported ' + count + ' HELOC entries to Debt!');
+                        return;
+                    }
+                    if (clearBefore) transactions = [];
                     transactions = pendingCsvRows.concat(transactions);
                     isSampleData = false;
                     updateSampleBanner();
-                    const count = pendingCsvRows.length;
                     pendingCsvRows = [];
                     document.getElementById('csv-preview-box').classList.add('hidden');
                     fileInput.value = '';
@@ -2987,6 +3468,37 @@
                     renderBudgets();
                     switchTab('dashboard');
                     showToast('Imported ' + count + (count === 1 ? ' transaction!' : ' transactions!'));
+                });
+
+                // Debt page listeners
+                document.getElementById('debt-import-btn').addEventListener('click', function () {
+                    const dest = document.getElementById('opt-import-account');
+                    if (dest) dest.value = 'debt';
+                    switchTab('import');
+                });
+                document.getElementById('debt-limit-input').addEventListener('input', function (e) {
+                    debtMeta.creditLimit = parseFloat(e.target.value) || 0;
+                    saveState();
+                    renderDebtPage();
+                });
+                document.getElementById('debt-search').addEventListener('input', renderDebtPage);
+                document.getElementById('debt-kind-filter').addEventListener('change', renderDebtPage);
+                document.getElementById('debt-clear-btn').addEventListener('click', function () {
+                    openConfirmModal('Clear Debt Data', 'Remove all HELOC / debt entries from this browser?', function () {
+                        debtTransactions = [];
+                        saveState();
+                        renderDebtPage();
+                        showToast('Debt data cleared');
+                    });
+                });
+                document.getElementById('all-debt-tbody').addEventListener('click', function (e) {
+                    const btn = e.target.closest('.debt-del-btn');
+                    if (!btn) return;
+                    const id = btn.getAttribute('data-debt-id');
+                    debtTransactions = debtTransactions.filter(function (r) { return r.id !== id; });
+                    saveState();
+                    renderDebtPage();
+                    showToast('Debt entry deleted');
                 });
 
                 // Rules buttons
