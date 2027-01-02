@@ -2174,24 +2174,35 @@
 
             function updateKpiCardSelection() {
                 const map = {
-                    net: { id: 'kpi-card-net', hintId: 'kpi-hint-net', ring: 'ring-indigo-500' },
-                    income: { id: 'kpi-card-income', hintId: 'kpi-hint-income', ring: 'ring-emerald-500' },
-                    credits: { id: 'kpi-card-credits', hintId: 'kpi-hint-credits', ring: 'ring-cyan-500' },
-                    expense: { id: 'kpi-card-expenses', hintId: 'kpi-hint-expenses', ring: 'ring-rose-500' }
+                    net: { id: 'kpi-card-net', hintId: 'kpi-hint-net', ring: 'ring-indigo-500', border: 'border-indigo-500/60' },
+                    income: { id: 'kpi-card-income', hintId: 'kpi-hint-income', ring: 'ring-emerald-500', border: 'border-emerald-500/60' },
+                    credits: { id: 'kpi-card-credits', hintId: 'kpi-hint-credits', ring: 'ring-cyan-500', border: 'border-cyan-500/60' },
+                    expense: { id: 'kpi-card-expenses', hintId: 'kpi-hint-expenses', ring: 'ring-rose-500', border: 'border-rose-500/60' }
                 };
+                const allBorders = ['border-indigo-500/60', 'border-emerald-500/60', 'border-cyan-500/60', 'border-rose-500/60'];
                 Object.keys(map).forEach(function (k) {
                     const el = document.getElementById(map[k].id);
                     const hintEl = document.getElementById(map[k].hintId);
+                    const isActive = daisyMode === k;
                     if (el) {
-                        el.classList.remove('ring-2', 'ring-indigo-500', 'ring-emerald-500', 'ring-cyan-500', 'ring-rose-500');
-                        if (daisyMode === k) el.classList.add('ring-2', map[k].ring);
+                        el.classList.remove('ring-2', 'ring-indigo-500', 'ring-emerald-500', 'ring-cyan-500', 'ring-rose-500', 'rounded-b-none', 'border-b-0');
+                        allBorders.forEach(function (b) { el.classList.remove(b); });
+                        if (isActive) {
+                            el.classList.add('rounded-b-none', 'border-b-0', map[k].border);
+                        }
                     }
                     if (hintEl) {
-                        hintEl.innerHTML = daisyMode === k ? 'Hide &uarr;' : 'Explore &darr;';
+                        hintEl.innerHTML = isActive ? 'Hide &uarr;' : 'Explore &darr;';
                     }
                 });
                 const card = document.getElementById('daisy-explorer-card');
-                if (card) card.classList.toggle('hidden', !daisyMode);
+                if (card) {
+                    card.classList.toggle('hidden', !daisyMode);
+                    allBorders.forEach(function (b) { card.classList.remove(b); });
+                    if (daisyMode && map[daisyMode]) {
+                        card.classList.add('rounded-t-none', 'border-t', '-mt-4', map[daisyMode].border);
+                    }
+                }
                 const titleEl = document.getElementById('daisy-explorer-title');
                 if (titleEl) {
                     const titles = {
