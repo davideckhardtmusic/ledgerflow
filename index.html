@@ -892,6 +892,7 @@
                 { keyword: 'real life ministri', category: 'Giving & Charity' },
                 { keyword: 'payroll', category: 'Salary' },
                 { keyword: '4316', category: 'HELOC Loan' },
+                { keyword: 'lending', category: 'Housing' },
                 { keyword: 'transfer to loan', category: 'HELOC Loan' },
                 { keyword: 'funds transfer', category: 'Transfer' },
                 { keyword: 'online transfer', category: 'Transfer' },
@@ -1187,6 +1188,7 @@
                     if (lower.includes('deposit')) return 'Tom and Sue Payment';
                 }
                 if (type === 'expense') {
+                    if (lower.includes('lending') || lower.includes('mortgage')) return 'Housing';
                     if (lower.includes('super 1') || lower.includes('super one') || lower.includes('super food') || lower.includes('walmart') || lower.includes('wal-mart') || lower.includes('wm supercenter') || lower.includes('wm super center') || lower.includes('costco')) return 'Groceries';
                     if (lower.includes('avista')) return 'Utilities';
                     if (lower.includes('tractor supply')) return 'Pets';
@@ -1423,6 +1425,9 @@
                             } else if (tx.type === 'expense') {
                                 if ((dLower.includes('4316') || dLower.includes('transfer to loan')) && tx.category !== 'HELOC Loan') {
                                     tx.category = 'HELOC Loan';
+                                    recategorized = true;
+                                } else if ((dLower.includes('lending') || dLower.includes('mortgage')) && tx.category !== 'Housing') {
+                                    tx.category = 'Housing';
                                     recategorized = true;
                                 } else if ((dLower.includes('super 1') || dLower.includes('super one') || dLower.includes('super food') || dLower.includes('walmart') || dLower.includes('wal-mart') || dLower.includes('wm supercenter') || dLower.includes('wm super center') || dLower.includes('costco')) && tx.category !== 'Groceries') {
                                     tx.category = 'Groceries';
@@ -1755,7 +1760,7 @@
                 const cat = (tx.category || '').toLowerCase();
                 const desc = (tx.description || '').toLowerCase();
                 // Never exclude HELOC loan payments (4316) or transfers to other accounts (3236, 9225, 3375)
-                if (desc.includes('to loan') || desc.includes('4316') || desc.includes('3236') || desc.includes('9225') || desc.includes('3375')) {
+                if (desc.includes('to loan') || desc.includes('4316') || desc.includes('3236') || desc.includes('9225') || desc.includes('3375') || desc.includes('lending') || desc.includes('mortgage')) {
                     return false;
                 }
                 return cat === 'transfer from savings to checking' || desc.includes('funds transfer') || desc.includes('online transfer') || desc.includes('dep xxxx9283') || desc.includes('dep xxxx5630');
