@@ -142,7 +142,7 @@
 
                 <div id="kpi-card-income" role="button" tabindex="0" class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm cursor-pointer transition hover:shadow-md hover:border-emerald-400/60">
                     <div class="flex items-center justify-between mb-3">
-                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Income</span>
+                        <span id="kpi-income-label" class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">True Income</span>
                         <span class="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center"><i class="fa-solid fa-arrow-trend-up text-sm"></i></span>
                     </div>
                     <div id="kpi-income" class="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">$0.00</div>
@@ -1602,22 +1602,58 @@
                 const net = income - expense;
                 const savingsRate = income > 0 ? Math.max(0, Math.round((net / income) * 100)) : 0;
 
-                const allInflows = getFilteredTransactions(false).reduce(function (sum, tx) {
-                    return tx.type === 'income' ? sum + tx.amount : sum;
-                }, 0);
+                const accountEl = document.getElementById('account-filter');
+                const accountVal = accountEl ? accountEl.value : 'all';
                 const toggleEl = document.getElementById('exclude-transfers-toggle');
                 const isExcluding = toggleEl && toggleEl.checked;
 
-                document.getElementById('kpi-balance').textContent = formatCurrency(net);
-                document.getElementById('kpi-income').textContent = formatCurrency(income);
+                // When viewing All Accounts (Checking + Savings combined), internal transfers cancel out
+                const rawInflows = getFilteredTransactions(false).filter(function (tx) {
+                    if (tx.type !== 'income') return false;
+                    if (accountVal === 'all' && isInternalSavingsTransfer(tx)) return false;
+                    return true;
+                });
+                const allInflows = rawInflows.reduce(function (sum, tx) { return sum + tx.amount; }, 0);
+
+                // When exclude-transfers is unchecked on All Accounts, also net internal transfers out of expenses & income
+                let dispIncome = income;
+                let dispExpense = expense;
+                let dispIncCount = incCount;
+                let dispExpCount = expCount;
+                if (!isExcluding && accountVal === 'all') {
+                    const netted = data.filter(function (tx) { return !isInternalSavingsTransfer(tx); });
+                    dispIncome = 0; dispExpense = 0; dispIncCount = 0; dispExpCount = 0;
+                    netted.forEach(function (tx) {
+                        if (tx.type === 'income') { dispIncome += tx.amount; dispIncCount++; }
+                        else { dispExpense += tx.amount; dispExpCount++; }
+                    });
+                }
+                const dispNet = dispIncome - dispExpense;
+                const dispSavingsRate = dispIncome > 0 ? Math.max(0, Math.round((dispNet / dispIncome) * 100)) : 0;
+
+                const incomeLabelEl = document.getElementById('kpi-income-label');
+                if (incomeLabelEl) {
+                    if (isExcluding) {
+                        incomeLabelEl.textContent = 'True Income';
+                    } else if (accountVal === 'all') {
+                        incomeLabelEl.textContent = 'Total External Credits';
+                    } else {
+                        incomeLabelEl.textContent = 'Total ' + accountVal + ' Credits';
+                    }
+                }
+
+                document.getElementById('kpi-balance').textContent = formatCurrency(dispNet);
+                document.getElementById('kpi-income').textContent = formatCurrency(dispIncome);
                 document.getElementById('kpi-income-count').textContent = isExcluding
-                    ? (incCount + (incCount === 1 ? ' paycheck' : ' paychecks') + ' • All inflows: ' + formatCurrency(allInflows))
-                    : (incCount + (incCount === 1 ? ' deposit' : ' deposits') + ' (all inflows)');
-                document.getElementById('kpi-expenses').textContent = formatCurrency(expense);
-                document.getElementById('kpi-expense-count').textContent = expCount + (expCount === 1 ? ' transaction' : ' transactions');
+                    ? (dispIncCount + (dispIncCount === 1 ? ' paycheck' : ' paychecks') + ' • External credits: ' + formatCurrency(allInflows))
+                    : (accountVal === 'all'
+                        ? (dispIncCount + (dispIncCount === 1 ? ' credit' : ' credits') + ' (internal transfers netted)')
+                        : (dispIncCount + (dispIncCount === 1 ? ' credit' : ' credits') + ' to ' + accountVal));
+                document.getElementById('kpi-expenses').textContent = formatCurrency(dispExpense);
+                document.getElementById('kpi-expense-count').textContent = dispExpCount + (dispExpCount === 1 ? ' transaction' : ' transactions');
                 document.getElementById('kpi-tx-count').textContent = data.length.toLocaleString();
-                document.getElementById('kpi-savings-rate').textContent = savingsRate + '% savings rate';
-                document.getElementById('kpi-savings-bar').style.width = Math.min(100, savingsRate) + '%';
+                document.getElementById('kpi-savings-rate').textContent = dispSavingsRate + '% savings rate';
+                document.getElementById('kpi-savings-bar').style.width = Math.min(100, dispSavingsRate) + '%';
 
                 renderCreditsBar();
                 renderSubscriptionWatchdog(data);
