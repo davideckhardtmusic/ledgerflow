@@ -1087,6 +1087,60 @@
                 return desc.includes('blue tree') || desc.includes('bluetree') || desc.includes('real life') || desc.includes('david eckhardt ext trans') || cat === 'paradigm income';
             }
 
+            function isHelocLoanTx(tx) {
+                if (!tx) return false;
+                const d = String(tx.description || '').toLowerCase().trim();
+                if (d.includes('payment principal amt') || d.includes('payment - dcx') ||
+                    d.includes('principal increase') || d.includes('regular payment (interest amt') ||
+                    d.includes('special payment (principal amt') || d === 'new note') {
+                    return true;
+                }
+                if (d === 'regular payment' && tx.type === 'income') return true;
+                return false;
+            }
+
+            function migrateStrayHelocTransactions() {
+                const migratedIds = [];
+                const debtFp = function (r) {
+                    return r.date + '|' + String(r.description).trim().toLowerCase() + '|' + Number(r.amount).toFixed(2) + '|' + r.kind;
+                };
+                const existingDebt = new Set(debtTransactions.map(debtFp));
+                const kept = [];
+
+                transactions.forEach(function (tx) {
+                    if (!isHelocLoanTx(tx)) {
+                        kept.push(tx);
+                        return;
+                    }
+                    migratedIds.push(tx.id);
+                    const dLower = String(tx.description || '').toLowerCase();
+                    if (dLower === 'new note' || Number(tx.amount) === 0) return;
+                    const kind = tx.type === 'expense'
+                        ? 'draw'
+                        : ((dLower.includes('principal') || dLower.includes('special payment')) ? 'principal' : 'interest');
+                    const debtRow = {
+                        id: 'debt_' + tx.id,
+                        date: tx.date,
+                        description: tx.description,
+                        amount: Math.round(Number(tx.amount) * 100) / 100,
+                        kind: kind,
+                        account: 'HELOC ****4316-1',
+                        source: 'Columbia / Umpqua'
+                    };
+                    const fp = debtFp(debtRow);
+                    if (!existingDebt.has(fp)) {
+                        existingDebt.add(fp);
+                        debtTransactions.push(debtRow);
+                    }
+                });
+
+                if (migratedIds.length) {
+                    transactions = kept;
+                    saveState();
+                }
+                return migratedIds;
+            }
+
             function isTransferOrCC(tx) {
                 return isInternalSavingsTransfer(tx);
             }
@@ -1345,6 +1399,12 @@
                             return tx;
                         });
                         isSampleData = false;
+                        const migratedIds = migrateStrayHelocTransactions();
+                        if (migratedIds.length && sb && currentUser) {
+                            for (let i = 0; i < migratedIds.length; i += 100) {
+                                await sb.from('transactions').delete().in('id', migratedIds.slice(i, i + 100));
+                            }
+                        }
                         if (recategorized) saveState();
                     }
                     if (ruleRes.data && ruleRes.data.length) {
@@ -1409,6 +1469,7 @@
                     if (savedTx) {
                         transactions = JSON.parse(savedTx);
                         isSampleData = localStorage.getItem(STORAGE_SAMPLE_KEY) === '1';
+                        migrateStrayHelocTransactions();
                     } else {
                         transactions = generateSampleData();
                         isSampleData = true;
