@@ -1318,6 +1318,33 @@
                             { onConflict: 'category' }
                         );
                     }
+                    if (debtTransactions.length) {
+                        try {
+                            const seenDebtFp = new Set();
+                            const debtPayload = [];
+                            debtTransactions.forEach(function (d) {
+                                const fp = d.date + '|' + String(d.description).trim().toLowerCase() + '|' + Number(d.amount).toFixed(2) + '|' + d.kind;
+                                if (seenDebtFp.has(fp)) return;
+                                seenDebtFp.add(fp);
+                                debtPayload.push({
+                                    id: d.id,
+                                    date: d.date,
+                                    description: d.description,
+                                    amount: Number(d.amount),
+                                    kind: d.kind,
+                                    account: d.account || 'HELOC ****4316-1',
+                                    source: d.source || 'Columbia / Umpqua',
+                                    fingerprint: fp
+                                });
+                            });
+                            for (let i = 0; i < debtPayload.length; i += 200) {
+                                const dRes = await sb.from('debt_transactions').upsert(debtPayload.slice(i, i + 200), { onConflict: 'fingerprint' });
+                                if (dRes.error) { console.warn('Supabase debt sync skipped:', dRes.error.message); break; }
+                            }
+                        } catch (de) {
+                            console.warn('Supabase debt sync error:', de);
+                        }
+                    }
                 } catch (e) {
                     console.warn('Supabase sync error:', e);
                 }
@@ -1424,6 +1451,32 @@
                         budgets = {};
                         budRes.data.forEach(function (b) { budgets[b.category] = Number(b.monthly_limit); });
                     }
+                    try {
+                        const debtRes = await sb.from('debt_transactions').select('*').order('date', { ascending: false });
+                        if (!debtRes.error && debtRes.data && debtRes.data.length) {
+                            const existingFp = new Set(debtRes.data.map(function (r) {
+                                return r.date + '|' + String(r.description).trim().toLowerCase() + '|' + Number(r.amount).toFixed(2) + '|' + r.kind;
+                            }));
+                            const localOnly = debtTransactions.filter(function (d) {
+                                const fp = d.date + '|' + String(d.description).trim().toLowerCase() + '|' + Number(d.amount).toFixed(2) + '|' + d.kind;
+                                return !existingFp.has(fp);
+                            });
+                            debtTransactions = debtRes.data.map(function (r) {
+                                return {
+                                    id: r.id,
+                                    date: r.date,
+                                    description: r.description,
+                                    amount: Number(r.amount),
+                                    kind: r.kind,
+                                    account: r.account || 'HELOC ****4316-1',
+                                    source: r.source || 'Columbia / Umpqua'
+                                };
+                            }).concat(localOnly);
+                            if (localOnly.length) saveState();
+                        }
+                    } catch (de) {
+                        console.warn('Supabase debt load skipped:', de);
+                    }
                     updateSampleBanner();
                     populateCategoryDropdowns();
                     updateDashboard();
@@ -1431,6 +1484,7 @@
                     renderRules();
                     renderCustomCategories();
                     renderBudgets();
+                    renderDebtPage();
                     return true;
                 } catch (e) {
                     console.warn('Supabase load error:', e);
@@ -3552,19 +3606,25 @@
                 document.getElementById('debt-search').addEventListener('input', renderDebtPage);
                 document.getElementById('debt-kind-filter').addEventListener('change', renderDebtPage);
                 document.getElementById('debt-clear-btn').addEventListener('click', function () {
-                    openConfirmModal('Clear Debt Data', 'Remove all HELOC / debt entries from this browser?', function () {
+                    openConfirmModal('Clear Debt Data', 'Remove all HELOC / debt entries from this browser and Supabase?', async function () {
                         debtTransactions = [];
                         saveState();
+                        if (sb && currentUser) {
+                            try { await sb.from('debt_transactions').delete().neq('id', ''); } catch (e) {}
+                        }
                         renderDebtPage();
                         showToast('Debt data cleared');
                     });
                 });
-                document.getElementById('all-debt-tbody').addEventListener('click', function (e) {
+                document.getElementById('all-debt-tbody').addEventListener('click', async function (e) {
                     const btn = e.target.closest('.debt-del-btn');
                     if (!btn) return;
                     const id = btn.getAttribute('data-debt-id');
                     debtTransactions = debtTransactions.filter(function (r) { return r.id !== id; });
                     saveState();
+                    if (sb && currentUser) {
+                        try { await sb.from('debt_transactions').delete().eq('id', id); } catch (err) {}
+                    }
                     renderDebtPage();
                     showToast('Debt entry deleted');
                 });
